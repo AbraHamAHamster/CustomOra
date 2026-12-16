@@ -207,13 +207,15 @@ export function Preview({
   d,
   expand,
   large = false,
+  initialPrice = false,
 }: {
   model: Model | null
   d: Launch
   expand?: () => void
   large?: boolean
+  initialPrice?: boolean
 }) {
-  const [price, setPrice] = useState(false)
+  const [price, setPrice] = useState(initialPrice)
   return (
     <section className={'panel preview' + (large ? ' large' : '')}>
       <div className="panel-head">

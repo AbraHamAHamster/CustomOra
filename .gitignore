@@ -8,3 +8,6 @@ public/sdk/
 test-results/
 playwright-report/
 *.zip
+
+art/logo.json
+art/token.png

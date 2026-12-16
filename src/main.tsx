@@ -2,8 +2,6 @@ import { useState, useEffect, useRef } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
   Wallet,
-  BookOpen,
-  Rocket,
   FolderOpen,
   ArrowRight,
   Bookmark,
@@ -16,9 +14,12 @@ import {
 import '@fontsource-variable/inter'
 import '@fontsource-variable/space-grotesk'
 import './style.css'
+import './home.css'
+import { Home, studioPath, type Navigate } from './Home'
 import { Solana, Waves } from './art'
 import {
   initial,
+  isStandard,
   protocols,
   curve,
   issues,
@@ -27,6 +28,7 @@ import {
   configsUrl,
   format,
   type Launch,
+  type Protocol,
 } from './model'
 import { Settings } from './Settings'
 import { Allocation, Preview } from './Chart'
@@ -51,8 +53,21 @@ function readDrafts(): Draft[] {
     return []
   }
 }
+function isStudio() {
+  return window.location.pathname.replace(/\/+$/, '') === '/launchpad'
+}
+
+function selectedProtocol(): Protocol | undefined {
+  const platform = new URLSearchParams(window.location.search).get('platform')
+  return platform === 'raydium' || platform === 'meteora' ? platform : undefined
+}
+
 function App() {
-  const [d, set] = useState<Launch>(initial)
+  const [studio, setStudio] = useState(isStudio)
+  const [d, set] = useState<Launch>(() => ({
+    ...initial,
+    protocol: isStudio() ? (selectedProtocol() ?? initial.protocol) : initial.protocol,
+  }))
   const [modal, show] = useState<Modal>(null)
   const [drafts, setDrafts] = useState<Draft[]>(readDrafts)
   const [current, setCurrent] = useState('')
@@ -64,10 +79,45 @@ function App() {
   const wallet = useWallet()
   const address = wallet.session?.address
   const close = () => show(null)
+  const syncRoute = () => {
+    const next = isStudio()
+    const platform = selectedProtocol()
+    if (next && platform)
+      set((old) => (old.protocol === platform ? old : { ...old, protocol: platform, bend: 0, hook: '' }))
+    setStudio(next)
+    close()
+  }
+  useEffect(() => {
+    window.addEventListener('popstate', syncRoute)
+    return () => window.removeEventListener('popstate', syncRoute)
+  }, [])
+  useEffect(() => {
+    document.title = studio ? 'Launchpad · Customora' : 'Customora · Solana token launch studio'
+    if (studio) {
+      const query = new URLSearchParams(location.search)
+      query.set('platform', d.protocol)
+      history.replaceState(history.state, '', '/launchpad?' + query + location.hash)
+    }
+  }, [studio, d.protocol])
+  const openPath = (path: string) => {
+    if (path === '/launchpad') path = studioPath(d.protocol)
+    if (path !== location.pathname + location.search) history.pushState({}, '', path)
+    syncRoute()
+    window.scrollTo({ top: 0, behavior: 'instant' })
+    requestAnimationFrame(() =>
+      document.querySelector<HTMLElement>('main h1')?.focus({ preventScroll: true }),
+    )
+  }
+  const go: Navigate = (e) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return
+    e.preventDefault()
+    const link = e.currentTarget
+    openPath(link.pathname + link.search)
+  }
   const model = curve(d, limits),
     errors = issues(d, limits)
   useEffect(() => {
-    if (d.protocol !== 'raydium') return
+    if (!studio || d.protocol !== 'raydium') return
     const controller = new AbortController()
     const timer = setTimeout(() => controller.abort(), 6500)
     let active = true
@@ -94,7 +144,7 @@ function App() {
       controller.abort()
       clearTimeout(timer)
     }
-  }, [d.protocol])
+  }, [studio, d.protocol])
   const notice = (text: string) => {
     clearTimeout(timeout.current)
     flash(text)
@@ -115,7 +165,8 @@ function App() {
     setCurrent(id)
     remount((n) => n + 1)
     close()
-    window.scrollTo({ top: 0, behavior: 'smooth' })
+    if (!studio) openPath(studioPath(data.protocol))
+    else window.scrollTo({ top: 0, behavior: 'instant' })
   }
   const save = (id = current) => {
     const draft = { id: id || crypto.randomUUID(), date: Date.now(), data: d }
@@ -129,21 +180,31 @@ function App() {
     <>
       <header>
         <div className="shell top">
-          <a href="#" className="brand" aria-label="Customora home">
+          <a href="/" onClick={go} className="brand" aria-label="Customora home">
             <img src="/customora.svg" alt="" />
             Customora
           </a>
-          <nav>
-            <button className="active" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>
-              <Rocket />
-              Create
-            </button>
+          <nav aria-label="Main">
+            <a
+              href="/"
+              className={!studio ? 'active' : ''}
+              aria-current={!studio ? 'page' : undefined}
+              onClick={go}
+            >
+              Home
+            </a>
+            <a
+              href="/launchpad"
+              className={studio ? 'active' : ''}
+              aria-current={studio ? 'page' : undefined}
+              onClick={go}
+            >
+              Launchpad
+            </a>
             <button onClick={() => show('drafts')}>
-              <FolderOpen />
               My drafts{drafts.length > 0 && <i>{drafts.length}</i>}
             </button>
             <button onClick={() => show('guide')}>
-              <BookOpen />
               Docs
               <ArrowUpRight className="arrow-out" />
             </button>
@@ -158,50 +219,78 @@ function App() {
           </button>
         </div>
       </header>
-      <main>
-        <Waves />
-        <div className="shell">
-          <div className="intro">
-            <h1>Launch studio</h1>
-            <p>Customize your token and simulate its launch on Solana.</p>
-          </div>
-          <div className="workspace">
-            <Settings
-              key={version}
-              d={d}
-              model={model}
-              update={(patch) => set((old) => ({ ...old, ...patch }))}
-              reset={() => show('reset')}
-              errors={errors}
-              feed={feed}
-            />
-            <div className="results">
-              <Preview d={d} model={model} expand={showChart} />
-              <Allocation d={d} />
-              <div className="actions">
-                <button className="secondary" onClick={() => save()}>
-                  <Bookmark />
-                  {current ? 'Update draft' : 'Save draft'}
-                </button>
-                <button className="primary" onClick={() => show('review')}>
-                  Review launch
-                  <ArrowRight />
-                </button>
-              </div>
-              <div className="safety">
-                <ShieldCheck size={14} />
-                Simulation only · No funds required
+      {!studio ? (
+        <Home
+          go={go}
+          guide={() => show('guide')}
+          apply={(demo) => {
+            const next = {
+              ...d,
+              protocol: demo.protocol,
+              supply: demo.supply,
+              shape: demo.shape,
+              sell: demo.sell,
+              bend: 0,
+              lock: 0,
+              hook: '',
+              target: demo.target,
+            }
+            if (
+              (!isStandard(d) || d.protocol !== initial.protocol || d.supply !== initial.supply) &&
+              !confirm(
+                'Replace your current supply, curve, vesting and hook settings with this Meteora example? Your token details and saved drafts will stay intact.',
+              )
+            )
+              return
+            restore(next, current)
+          }}
+        />
+      ) : (
+        <main>
+          <Waves />
+          <div className="shell">
+            <div className="intro">
+              <h1 tabIndex={-1}>Launch studio</h1>
+              <p>Customize your token and simulate its launch on Solana.</p>
+            </div>
+            <div className="workspace">
+              <Settings
+                key={version}
+                d={d}
+                model={model}
+                update={(patch) => set((old) => ({ ...old, ...patch }))}
+                reset={() => show('reset')}
+                errors={errors}
+                feed={feed}
+              />
+              <div className="results">
+                <Preview d={d} model={model} expand={showChart} />
+                <Allocation d={d} />
+                <div className="actions">
+                  <button className="secondary" onClick={() => save()}>
+                    <Bookmark />
+                    {current ? 'Update draft' : 'Save draft'}
+                  </button>
+                  <button className="primary" onClick={() => show('review')}>
+                    Review launch
+                    <ArrowRight />
+                  </button>
+                </div>
+                <div className="safety">
+                  <ShieldCheck size={14} />
+                  Simulation only · No funds required
+                </div>
               </div>
             </div>
+            <footer>
+              <span>Customora</span>
+              <button onClick={() => show('guide')}>
+                How it works <ArrowUpRight size={14} />
+              </button>
+            </footer>
           </div>
-          <footer>
-            <span>Customora</span>
-            <button onClick={() => show('guide')}>
-              How it works <ArrowUpRight size={14} />
-            </button>
-          </footer>
-        </div>
-      </main>
+        </main>
+      )}
       {toast && (
         <div className="toast" role="status">
           {toast.startsWith('Draft') && <Check size={17} />}
@@ -287,16 +376,22 @@ function App() {
                 <p>Save your settings to pick up where you left off.</p>
               </div>
             )}
-            <button
-              className="primary"
-              onClick={() => {
-                save('')
-                close()
-              }}
-            >
-              <Bookmark />
-              Save current settings as new
-            </button>
+            {!studio ? (
+              <a className="primary" onClick={go} href="/launchpad">
+                Open launchpad <ArrowRight />
+              </a>
+            ) : (
+              <button
+                className="primary"
+                onClick={() => {
+                  save('')
+                  close()
+                }}
+              >
+                <Bookmark />
+                Save current settings as new
+              </button>
+            )}
           </div>
         </Dialog>
       )}

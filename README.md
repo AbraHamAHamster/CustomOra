@@ -4,6 +4,14 @@ A Solana launch studio for designing a token, simulating its bonding curve and c
 
 **Simulation only.** The browser can connect to a wallet for its public address. It never requests a signature, accepts a private key or broadcasts a transaction. Never send funds to a sample address.
 
+![Customora homepage and interactive curve preview](docs/home.png)
+
+## Explore Customora
+
+Home (`/`) compares the launchpads and offers an interactive Meteora example. Start with 100 tokens, change the supply to 1B and watch the price adjust. Switch the chart to FDV to see why the valuation stays the same. **Use these settings in Launchpad** copies the example into the studio. The studio asks before replacing any customized curve, supply, vesting or transfer hook.
+
+Launchpad (`/launchpad`) starts with the standard 1B preset. Direct links can select a platform with `?platform=meteora` or `?platform=raydium`. You can go back to Home and return to Launchpad without losing your edits. Choose **Save draft** before reloading or closing the tab.
+
 ![Customora studio with a standard 80 SOL launch](docs/studio.png)
 
 ## Run locally
@@ -14,6 +22,8 @@ Use Node.js 22.12+ or 24 and npm. The studio needs no secrets.
 npm ci
 npm run dev
 ```
+
+For a static deployment, serve `dist/` and rewrite `/launchpad` to `/index.html` so direct links and reloads work.
 
 Both the dev and production build commands compile the two SDK workers into `public/sdk/`. Run the npm scripts when deploying. Calling Vite directly skips that step. Restart the dev server after changing a worker's SDK adapter.
 
@@ -58,6 +68,8 @@ For a constant-product range, let `s` be percentage points sold. With virtual re
 
 | File | Purpose |
 | --- | --- |
+| [src/Home.tsx](src/Home.tsx) | Launchpad comparison and interactive curve tutorial |
+| [src/Orbit.tsx](src/Orbit.tsx) and [art](art) | Animated orbit, contour art and optional Blender source for the token |
 | [src/model.ts](src/model.ts) | Supply math, creator caps, Raydium limits and integer plan amounts |
 | [src/chain](src/chain) | SDK parameters, checks and unsigned transaction assembly |
 | [src/vanity.ts](src/vanity.ts) | Cancellable Web Crypto mint signer search |
