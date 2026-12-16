@@ -8,7 +8,8 @@
     "build": "tsc --noEmit && node scripts/sdk.mjs && vite build",
     "preview": "vite preview",
     "check": "tsx scripts/check.ts",
-    "test:browser": "node scripts/browser.mjs"
+    "test:browser": "node scripts/browser.mjs",
+    "format": "prettier --write src tests server scripts vite.config.ts tsconfig.json index.html"
   },
   "type": "module",
   "dependencies": {
@@ -37,6 +38,7 @@
     "@vitejs/plugin-react": "5.2.0",
     "esbuild": "0.28.2",
     "playwright": "1.66.0",
+    "prettier": "3.10.3",
     "tsx": "4.23.16",
     "typescript": "5.9.3",
     "vite": "7.3.8"

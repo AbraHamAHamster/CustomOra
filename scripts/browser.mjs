@@ -1,33 +1,33 @@
 import assert from 'node:assert/strict'
-import {readFile} from 'node:fs/promises'
-import {chromium} from 'playwright'
+import { readFile } from 'node:fs/promises'
+import { chromium } from 'playwright'
 
-const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined})
-try{
-  const page=await browser.newPage({viewport:{width:1366,height:825}})
+const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined })
+try {
+  const page = await browser.newPage({ viewport: { width: 1366, height: 825 } })
   page.setDefaultTimeout(8000)
-  const failures=[]
-  page.on('pageerror',e=>failures.push(e.message))
-  const button=name=>page.getByRole('button',{name,exact:true})
-  const field=name=>page.getByLabel(name,{exact:true})
-  const dialog=page.getByRole('dialog')
-  const close=()=>button('Close').click()
-  await page.goto(process.env.STUDIO_URL||'http://localhost:3000/',{waitUntil:'networkidle'})
+  const failures = []
+  page.on('pageerror', (e) => failures.push(e.message))
+  const button = (name) => page.getByRole('button', { name, exact: true })
+  const field = (name) => page.getByLabel(name, { exact: true })
+  const dialog = page.getByRole('dialog')
+  const close = () => button('Close').click()
+  await page.goto(process.env.STUDIO_URL || 'http://localhost:3000/', { waitUntil: 'networkidle' })
   await button('100').click()
   await field('Token name').fill('Orbit')
   await field('Symbol').fill('orb')
   await field('Creator buy').fill('1')
   await button('Review launch').click()
   await page.getByText('Meteora SDK configuration checked').waitFor()
-  const download=page.waitForEvent('download')
+  const download = page.waitForEvent('download')
   await button('Export plan').click()
-  const exported=JSON.parse(await readFile(await (await download).path(),'utf8'))
-  assert.equal(exported.creatorBuyLamports,'1000000000')
-  assert.equal(exported.launch.supply,100)
-  assert.equal(exported.launch.symbol,'ORB')
-  if(process.env.CHECK_VANITY){
+  const exported = JSON.parse(await readFile(await (await download).path(), 'utf8'))
+  assert.equal(exported.creatorBuyLamports, '1000000000')
+  assert.equal(exported.launch.supply, 100)
+  assert.equal(exported.launch.symbol, 'ORB')
+  if (process.env.CHECK_VANITY) {
     await button('Generate sample').click()
-    await dialog.locator('code').waitFor({timeout:150000})
+    await dialog.locator('code').waitFor({ timeout: 150000 })
     assert.ok((await dialog.locator('code').innerText()).endsWith('ora'))
     console.log('Vanity sample matched.')
   }
@@ -42,10 +42,10 @@ try{
   await button('Use standard').click()
   await field('Creator buy').fill('0.5')
   await button('Save draft').click()
-  await page.reload({waitUntil:'networkidle'})
+  await page.reload({ waitUntil: 'networkidle' })
   await button('My drafts 1').click()
   await page.getByText('Orbit · $ORB').click()
-  assert.equal(await field('Total supply').inputValue(),'100')
+  assert.equal(await field('Total supply').inputValue(), '100')
   await button('Raydium LaunchLab').click()
   await page.getByText(/Raydium requires at least/).waitFor()
   await button('1B').click()
@@ -55,12 +55,12 @@ try{
   await field('Creator buy').fill('20')
   await page.getByText(/Creator buy exceeds/).waitFor()
   await button('Review launch').click()
-  assert.equal(await button('Export plan').isEnabled(),false)
+  assert.equal(await button('Export plan').isEnabled(), false)
   await close()
-  for(const width of [1366,1024,901,768,651,390,320]){
-    await page.setViewportSize({width,height:840})
+  for (const width of [1366, 1024, 901, 768, 651, 390, 320]) {
+    await page.setViewportSize({ width, height: 840 })
     await page.waitForTimeout(120)
-    assert.ok(await page.evaluate(()=>document.body.scrollWidth<=innerWidth),'overflow at '+width)
+    assert.ok(await page.evaluate(() => document.body.scrollWidth <= innerWidth), 'overflow at ' + width)
   }
   await button('Reset').click()
   await button('Reset settings').click()
@@ -69,6 +69,8 @@ try{
   await close()
   await button('Connect wallet').click()
   await button('Continue without a wallet').click()
-  assert.deepEqual(failures,[])
+  assert.deepEqual(failures, [])
   console.log('Browser checks passed.')
-}finally{await browser.close()}
+} finally {
+  await browser.close()
+}

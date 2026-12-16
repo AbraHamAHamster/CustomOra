@@ -1,14 +1,26 @@
 // Load only the selected SDK, in a worker, when a launch is reviewed.
 import { build } from 'esbuild'
-for (const [id,check] of [['meteora','checkMeteora'],['raydium','checkRaydium']]) {
+for (const [id, check] of [
+  ['meteora', 'checkMeteora'],
+  ['raydium', 'checkRaydium'],
+]) {
   await build({
-    stdin: { contents:`import {${check}} from './src/chain/${id}';
+    stdin: {
+      contents: `import {${check}} from './src/chain/${id}';
       self.onmessage=({data})=>{
         try { self.postMessage({result:${check}(data.draft,data.limits)}) }
         catch(e){self.postMessage({error:e.message || 'SDK validation failed'})}
-      }`, resolveDir:process.cwd() },
-    platform:'browser',bundle:true,format:'iife',target:'es2022',minify:true,
-    inject:['scripts/shims.js'],define:{global:'globalThis','process.env.NODE_ENV':'"production"'},
-    outfile:'public/sdk/'+id+'.js',legalComments:'linked',
+      }`,
+      resolveDir: process.cwd(),
+    },
+    platform: 'browser',
+    bundle: true,
+    format: 'iife',
+    target: 'es2022',
+    minify: true,
+    inject: ['scripts/shims.js'],
+    define: { global: 'globalThis', 'process.env.NODE_ENV': '"production"' },
+    outfile: 'public/sdk/' + id + '.js',
+    legalComments: 'linked',
   })
 }
