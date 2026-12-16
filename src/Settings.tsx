@@ -74,7 +74,7 @@ export function Settings({d,model,update,reset,errors,feed}:Props) {
       <div className="identity">
         <LogoInput image={d.image} change={image=>update({image})}/>
         <label>Token name<input type="text" autoComplete="off" placeholder="e.g. Solana" value={d.name} maxLength={32} onChange={e=>update({name:e.target.value})}/></label>
-        <label>Symbol<span className="prefix"><b>$</b><input type="text" autoComplete="off" placeholder="SOL" value={d.symbol} maxLength={10} onChange={e=>update({symbol:e.target.value.replace(/[^A-Za-z0-9]/g,'').toUpperCase()})}/></span></label>
+        <label>Symbol<span className="prefix"><b aria-hidden="true">$</b><input aria-label="Symbol" type="text" autoComplete="off" placeholder="SOL" value={d.symbol} maxLength={10} onChange={e=>update({symbol:e.target.value.replace(/[^A-Za-z0-9]/g,'').toUpperCase()})}/></span></label>
       </div>
       <button className="add" aria-expanded={extras} onClick={()=>setExtras(!extras)}>{extras?<Minus/>:<Plus/>}Description &amp; links</button>
       {extras&&<div className="extra reveal">
@@ -133,7 +133,7 @@ export function Settings({d,model,update,reset,errors,feed}:Props) {
         </div>
         {quote&&<div className="subtext">{quote.input!==null&&quote.input>0n&&quote.input<=quote.cap?
           <span>Up to {format(quote.tokens,6)} tokens · {format(quote.pct,3)}% of supply · +{format(quote.impact)}% spot price before fees</span>:
-          'Optional · '+sol(quote.cap).replace(/0+$/,'').replace(/[.]$/,'')+' SOL maximum'}</div>}
+          'Optional · '+format(Math.floor(Number(quote.cap)/1e5)/1e4,4)+' SOL max (rounded down)'}</div>}
       </div>
       <div className="float">
         <div className="between">

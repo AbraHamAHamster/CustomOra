@@ -5,6 +5,7 @@ import {chromium} from 'playwright'
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined})
 try{
   const page=await browser.newPage({viewport:{width:1366,height:825}})
+  page.setDefaultTimeout(8000)
   const failures=[]
   page.on('pageerror',e=>failures.push(e.message))
   const button=name=>page.getByRole('button',{name,exact:true})
@@ -39,6 +40,7 @@ try{
   await page.getByText('Meteora SDK configuration checked').waitFor()
   await close()
   await button('Use standard').click()
+  await field('Creator buy').fill('0.5')
   await button('Save draft').click()
   await page.reload({waitUntil:'networkidle'})
   await button('My drafts 1').click()

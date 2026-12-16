@@ -110,7 +110,8 @@ export function download(d:Launch,limits:CurrentLimits){
   setTimeout(()=>URL.revokeObjectURL(url),1000)
 }
 export function Review({d,limits,errors,model,back,feed}:{d:Launch;limits:Limits;errors:string[];model:Model|null;back:()=>void;feed:string}){
-  const {result,error}=useCheck(d,limits,!!errors.length)
+  const pending=d.protocol==="raydium" && feed.startsWith("Checking")
+  const {result,error}=useCheck(d,limits,!!errors.length||pending)
   const meta=metadataIssues(d)
   const {sale,pool}=allocation(d)
   return <div className="stack review">
@@ -137,7 +138,7 @@ export function Review({d,limits,errors,model,back,feed}:{d:Launch;limits:Limits
     <p>Simulation only. Network approval, fees{d.hook?', hook compatibility':''} and final pool balances are unverified. No funds will move.</p>
     <div className="actions">
       <button className="secondary" onClick={back}>Edit settings</button>
-      <button className="primary" disabled={!result||!!errors.length} onClick={()=>download(d,limits)}><Download/>Export plan</button>
+      <button className="primary" disabled={!result||!!errors.length||pending} onClick={()=>download(d,limits)}><Download/>Export plan</button>
     </div>
   </div>
 }
