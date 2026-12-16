@@ -1,0 +1,49 @@
+{
+  "name": "customora",
+  "version": "0.1.0",
+  "description": "Solana launch design studio for Meteora DBC and Raydium LaunchLab",
+  "scripts": {
+    "test": "tsx --test tests/*.test.ts",
+    "dev": "node scripts/sdk.mjs && vite",
+    "build": "tsc --noEmit && node scripts/sdk.mjs && vite build",
+    "preview": "vite preview",
+    "check": "tsx scripts/check.ts"
+  },
+  "type": "module",
+  "dependencies": {
+    "@fontsource-variable/inter": "5.3.2",
+    "@fontsource-variable/space-grotesk": "5.3.1",
+    "@meteora-ag/dynamic-bonding-curve-sdk": "2.0.1",
+    "@raydium-io/raydium-sdk-v2": "0.2.88-alpha",
+    "@solana/spl-token": "0.4.15",
+    "@solana/web3.js": "1.99.0",
+    "@wallet-standard/app": "1.1.1",
+    "@wallet-standard/base": "1.1.1",
+    "@wallet-standard/features": "1.1.1",
+    "bn.js": "5.2.5",
+    "bs58": "6.0.0",
+    "buffer": "6.0.3",
+    "lucide-react": "1.93.0",
+    "process": "0.11.10",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@types/bn.js": "5.2.0",
+    "@types/node": "24.19.5",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "5.2.0",
+    "esbuild": "0.28.2",
+    "playwright": "1.66.0",
+    "tsx": "4.23.16",
+    "typescript": "5.9.3",
+    "vite": "7.3.8"
+  },
+  "private": true,
+  "overrides": {
+    "jayson": {
+      "uuid": "11.1.1"
+    }
+  }
+}
