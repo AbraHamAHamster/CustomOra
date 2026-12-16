@@ -14,7 +14,7 @@ export function Solana() {
 export function TinyGraph({type}:{type:Shape}) {
   const path={Gentle:'M2 17 Q13 15 22 5',Balanced:'M2 18 Q18 17 22 3',Steep:'M2 18 C19 18 20 16 21 2',Custom:'M2 18 C5 5 16 17 21 3'}[type]
   return <svg viewBox="0 0 24 22" width="21" height="20" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" aria-hidden="true">
-    <path d={path}/>{type==='Custom' ? <><circle cx="7" cy="11.5" r="2" fill="#171b20"/><circle cx="17" cy="9" r="2" fill="#171b20"/></> :
+    <path d={path}/>{type==='Custom' ? <><circle cx="7" cy="11.5" r="2" fill="#1b191d"/><circle cx="17" cy="9" r="2" fill="#1b191d"/></> :
       <path d={path+'V19H2Z'} fill="currentColor" opacity=".1" stroke="none"/>}
   </svg>
 }
@@ -57,7 +57,7 @@ export function Waves(){
           ctx.beginPath()
           for(let x=start;x<=width+3;x+=3) ctx.lineTo(x,yAt(x,u))
           ctx.lineWidth=group?.65:.78
-          ctx.strokeStyle=group?'rgba(67,200,184,'+(.085+.16*(1-u))+')':'rgba(52,246,209,'+(.145+.34*Math.pow(1-u,3))+')'
+          ctx.strokeStyle=group?'rgba(242,114,52,'+(.085+.16*(1-u))+')':'rgba(255,141,75,'+(.145+.34*Math.pow(1-u,3))+')'
           ctx.stroke()
         }
         for(let j=0;j<160;j++){
@@ -66,7 +66,7 @@ export function Waves(){
           const u=(j*.618)%1
           const y=j%4===1?yAt(x,u):((j*47.153)%height)
           const radius=.38+.9*(.5+.5*Math.sin(j*238.1+t*2))
-          ctx.fillStyle='rgba(105,255,220,'+(.1+.48*u)+')'
+          ctx.fillStyle='rgba(255,173,97,'+(.1+.48*u)+')'
           ctx.beginPath();ctx.arc(x,y,radius,0,Math.PI*2);ctx.fill()
         }
       }

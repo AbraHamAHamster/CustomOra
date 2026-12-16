@@ -12,7 +12,7 @@ import {Dialog,Guide,Review,useWallet,WalletDialog} from './Dialogs'
 
 type Draft={id:string;date:number;data:Launch}
 type Modal='review'|'drafts'|'wallet'|'guide'|'reset'|'chart'|null
-const key='customora.drafts.v1'
+const key='customora.drafts.v2'
 function readDrafts():Draft[]{
   try{
     const drafts=JSON.parse(localStorage.getItem(key)||'[]')
@@ -82,7 +82,7 @@ function App(){
       <div className="shell">
         <div className="intro"><h1>Launch studio</h1><p>Customize your token and simulate its launch on Solana.</p></div>
         <div className="workspace">
-          <Settings key={version} d={d} update={patch=>set(old=>({...old,...patch}))} reset={()=>show('reset')} errors={errors} feed={feed}/>
+          <Settings key={version} d={d} model={model} update={patch=>set(old=>({...old,...patch}))} reset={()=>show('reset')} errors={errors} feed={feed}/>
           <div className="results">
             <Preview d={d} model={model} expand={showChart}/>
             <Allocation d={d}/>

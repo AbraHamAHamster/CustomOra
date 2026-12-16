@@ -1,4 +1,11 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 44 44" fill="none">
- <path d="M40 10.8C35 2 22-1.9 12.1 3.9 3.2 9.1-1.1 19.4 2.7 29.8L21 11.5c3.1-3.1 11.3-5 19-.7Z" fill="#56f4cd"/>
- <path d="M41.5 28.4c-2.2 8.1-10.6 14.4-20 14.4-6.7 0-13.2-3.8-16.9-9.3l16.5-16.6c5.3-5.3 14.3-6.2 20.3-1.1l-6.9 6.9c-2.3-1.4-5.4-1.3-7.3.6l-9 9c4.7 2.1 10.3.4 13.3-3.9Z" fill="#56f4cd"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none">
+  <defs><linearGradient id="ember" x1="39" y1="3" x2="13" y2="44" gradientUnits="userSpaceOnUse">
+    <stop stop-color="#ffcd85"/><stop offset=".55" stop-color="#ff833c"/><stop offset="1" stop-color="#ff522f"/>
+  </linearGradient></defs>
+  <g fill="url(#ember)">
+    <path d="M3 27V14a4 4 0 0 1 2-3.46l17-9.2a4 4 0 0 1 4 0L43 11l-5 5-14-8L9 16.5V21z"/>
+    <path d="M5 36 23 17a4 4 0 0 1 5.1-.74l2.5 1.45L10.8 39z"/>
+    <path d="m14 40.8 17.6-18.6a4 4 0 0 1 4.8-.72l2.8 1.6-16.1 17.1 15.8-8.7 5.9-6.3V34a4 4 0 0 1-2 3.46l-17 9.2a4 4 0 0 1-4 0z"/>
+    <path d="m3 30.5 14.4-15.2c1.5-1.5 3.6-2.1 5.4-1.8L3 34.4z"/>
+  </g>
 </svg>

@@ -50,14 +50,14 @@ function Plot({model,d,price,large}:{model:Model;d:Launch;price:boolean;large:bo
     <svg width={w} height={h} aria-hidden="true">
       <defs>
         <linearGradient id={id+'area'} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#32f5c9" stopOpacity=".37"/>
-          <stop offset="100%" stopColor="#17edba" stopOpacity=".035"/>
+          <stop offset="0%" stopColor="#ff8b46" stopOpacity=".37"/>
+          <stop offset="100%" stopColor="#ff8b46" stopOpacity=".035"/>
         </linearGradient>
         <pattern id={id+'dots'} width="6" height="6" patternUnits="userSpaceOnUse">
-          <circle cx="1" cy="1" r=".72" fill="#65f3ce" opacity=".25"/>
+          <circle cx="1" cy="1" r=".72" fill="#ff8b46" opacity=".25"/>
         </pattern>
         <pattern id={id+'stripe'} width="8" height="8" patternTransform="rotate(35)" patternUnits="userSpaceOnUse">
-          <path d="M0 0 V8" stroke="#9eabbd" strokeWidth="1" opacity=".13"/>
+          <path d="M0 0 V8" stroke="#aaa6b1" strokeWidth="1" opacity=".13"/>
         </pattern>
       </defs>
       {Array.from({length:5},(_,i)=>{
@@ -77,13 +77,13 @@ function Plot({model,d,price,large}:{model:Model;d:Launch;price:boolean;large:bo
       })}
       <rect x={endX} y={top} width={Math.max(0,w-right-endX)} height={bottom-top} fill={'url(#'+id+'stripe)'}/>
       <path d={area} fill={'url(#'+id+'area)'}/><path d={area} fill={'url(#'+id+'dots)'}/>
-      <path d={path} stroke="#41f7cb" strokeWidth={large?3.5:2.7} fill="none" strokeLinecap="round" className="curve-line"/>
-      <path d={'M'+endX+' '+endY+' V'+bottom} stroke="#47e8bb" strokeWidth="1.3" strokeDasharray="4 4" opacity=".85"/>
-      <circle cx={endX} cy={endY} r="11" fill="#30fbc6" opacity=".17" className="beacon"/>
-      <circle cx={endX} cy={endY} r="5.3" fill="#50f7c8" stroke="#cbfff0" strokeWidth="1.6"/>
+      <path d={path} stroke="#ff8b46" strokeWidth={large?3.5:2.7} fill="none" strokeLinecap="round" className="curve-line"/>
+      <path d={'M'+endX+' '+endY+' V'+bottom} stroke="#ff8b46" strokeWidth="1.3" strokeDasharray="4 4" opacity=".85"/>
+      <circle cx={endX} cy={endY} r="11" fill="#ff8b46" opacity=".17" className="beacon"/>
+      <circle cx={endX} cy={endY} r="5.3" fill="#ff8b46" stroke="#ffe0c6" strokeWidth="1.6"/>
       {reading!==null && <g>
-        <path d={'M'+x(reading)+' '+top+' V'+bottom} stroke="#d8e0ea" opacity=".6" strokeDasharray="3 3"/>
-        <circle cx={x(reading)} cy={y(model.fdv(reading))} r="5" stroke="#fff" strokeWidth="2" fill="#21d7a9"/>
+        <path d={'M'+x(reading)+' '+top+' V'+bottom} stroke="#dfdde4" opacity=".6" strokeDasharray="3 3"/>
+        <circle cx={x(reading)} cy={y(model.fdv(reading))} r="5" stroke="#fff" strokeWidth="2" fill="#ff8b46"/>
       </g>}
     </svg>
     {reading===null?<span className="flag" style={{top:endY,left:endX-17}}><Flag size={12} fill="currentColor"/>Migration</span>:
@@ -125,7 +125,7 @@ export function Preview({model,d,expand,large=false}:{model: Model|null;d:Launch
 
 export function Allocation({d}:{d:Launch}){
   const {sale,pool,locked}=allocation(d)
-  const parts=[{label:'Bonding curve',value:sale,color:'var(--mint)'},{label:'Liquidity pool',value:pool,color:'var(--violet)'},{label:'Vested tokens',value:locked,color:'#8390a5'}].filter(p=>p.value)
+  const parts=[{label:'Bonding curve',value:sale,color:'var(--accent)'},{label:'Liquidity pool',value:pool,color:'var(--sand)'},{label:'Vested tokens',value:locked,color:'#8f8b97'}].filter(p=>p.value)
   return <section className="panel allocation">
     <div className="panel-head"><h2><ChartPie/>Supply allocation</h2><span className="total">{compact(d.supply)} {d.symbol||'tokens'}</span></div>
     <div className="bar">{parts.map(p=><div key={p.label} style={{width:p.value+'%',background:p.color}}/>)}</div>

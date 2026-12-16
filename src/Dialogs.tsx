@@ -3,7 +3,8 @@ import {getWallets} from '@wallet-standard/app'
 import type {Wallet} from '@wallet-standard/base'
 import type {StandardConnectFeature,StandardDisconnectFeature,StandardEventsFeature} from '@wallet-standard/features'
 import {ArrowUpRight, CheckCircle2, Download, FileText, LoaderCircle, TriangleAlert, X, Wallet as WalletIcon, Copy} from 'lucide-react'
-import {allocation,destinations,format,metadataIssues,plan,protocols,small,type Launch,type Limits,type Model} from './model'
+import {Vanity} from './Vanity'
+import {type Limits as CurrentLimits,buyQuote,allocation,destinations,format,metadataIssues,plan,protocols,small,type Launch,type Limits,type Model} from './model'
 
 export function Dialog({title,children,close,wide=false}:{title:string;children:ReactNode;close:()=>void;wide?:boolean}){
   const ref=useRef<HTMLDialogElement>(null)
@@ -23,9 +24,11 @@ export function Dialog({title,children,close,wide=false}:{title:string;children:
 export function Guide(){
   return <div className="guide">
     <h3>Choose a route</h3><p>Meteora DBC migrates into DAMM v2. Raydium LaunchLab uses a SOL constant-product configuration and migrates into CPMM. Raydium has supply, sale, pool and funding limits.</p>
-    <h3>Shape the curve</h3><p>Gentle, Balanced and Steep sell 65%, 80% and 88% of the unlocked supply. Custom adjusts that share from 55% to 92%. Selling more leaves fewer tokens in the pool and makes the final price rise faster.</p>
+    <h3>Shape the curve</h3><p>Gentle, Balanced and Steep sell 65%, 80% and 85% of the unlocked supply. Custom adjusts that share from 60% to 85%. Selling more leaves fewer tokens in the pool and makes the final price rise faster.</p>
     <h3>Read the preview</h3><p>FDV means fully diluted valuation, or price times total supply. Hover or use the arrow keys to inspect a point. The hatched region represents supply reserved for the pool.</p>
     <h3>Set a migration threshold</h3><p>The curve must collect that much SOL, net of trading fees, before migration. A higher target requires more demand. Liquidity and migration are never guaranteed. Prices are estimates before protocol costs and rounding.</p>
+    <h3>Standard mode and launch limits</h3><p>Standard uses an 80 SOL target, 80% for sale and 20% for the pool. It clears vesting and hooks. Supply changes units, so a 100-token launch has the same modeled FDV path as a billion-token launch. Each token costs 10 million times more.</p>
+    <p>The studio limits the first buy to 5% of unlocked tokens and 20% spot price impact, whichever comes first. These checks cannot limit other wallets or future trades. Custom hooks require separate review before use.</p>
     <h3>Check your plan</h3><p>Review runs the selected SDK in your browser. No transactions are signed. Token logos and saved drafts stay on this device. Export the plan to keep a separate copy.</p>
     <div className="guide-links">
       <a target="_blank" rel="noreferrer" href="https://docs.meteora.ag/core-products/dbc/universal-curve">Meteora documentation<ArrowUpRight/></a>
@@ -101,8 +104,8 @@ function useCheck(d:Launch,limits:Limits,blocked:boolean) {
   },[d,limits,blocked])
   return check
 }
-export function download(d:Launch){
-  const url=URL.createObjectURL(new Blob([JSON.stringify(plan(d),null,2)],{type:'application/json'}))
+export function download(d:Launch,limits:CurrentLimits){
+  const url=URL.createObjectURL(new Blob([JSON.stringify(plan(d,limits),null,2)],{type:'application/json'}))
   const a=document.createElement('a');a.href=url;a.download='customora-'+(d.symbol||d.protocol)+'.json';a.click()
   setTimeout(()=>URL.revokeObjectURL(url),1000)
 }
@@ -119,6 +122,8 @@ export function Review({d,limits,errors,model,back,feed}:{d:Launch;limits:Limits
       {!!d.lock&&<div>Vesting<strong>{d.lock}% · 30d cliff + 360d</strong></div>}
       <div>Migration threshold<strong>{d.target} SOL</strong></div>
       {model&&<div>Est. price at migration<strong>{small(model.end/d.supply)} SOL</strong></div>}
+      <div>Creator buy<strong>{d.buy||'0'} SOL</strong></div>
+      {model && d.buy && !errors.length ? <div>Share before fees<strong>≤ {format(buyQuote(d,model).pct,4)}%</strong></div>:null}
       <div>Token standard<strong>{d.hook?'Token-2022':'SPL'} · 6 decimals</strong></div>
       {d.hook&&<div>Hook program<strong className="break">{d.hook}</strong></div>}
       {d.protocol==='meteora'?<><div>Curve fee / pool fee<strong>1% / 0.25%</strong></div><div>LP permanently locked<strong>100%</strong></div></>:<p>{feed}</p>}
@@ -127,11 +132,12 @@ export function Review({d,limits,errors,model,back,feed}:{d:Launch;limits:Limits
       result?<div className="check"><CheckCircle2 size={18}/><div><strong>{d.protocol==='meteora'?'Meteora SDK configuration checked':'Raydium SDK reserves calculated'}</strong>
         <div>Initial price ≈ {small(result.startPrice)} SOL</div></div></div>:
       <p className="row"><LoaderCircle className="spin" size={17}/> Checking curve with the SDK…</p>}
+    {d.suffix && <Vanity/>}
     {meta.length>0&&<div className="hint">Before launch, complete your token details. {meta.join(' ')}</div>}
     <p>Simulation only. Network approval, fees{d.hook?', hook compatibility':''} and final pool balances are unverified. No funds will move.</p>
     <div className="actions">
       <button className="secondary" onClick={back}>Edit settings</button>
-      <button className="primary" disabled={!result||!!errors.length} onClick={()=>download(d)}><Download/>Export plan</button>
+      <button className="primary" disabled={!result||!!errors.length} onClick={()=>download(d,limits)}><Download/>Export plan</button>
     </div>
   </div>
 }
