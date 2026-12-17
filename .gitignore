@@ -9,5 +9,9 @@ test-results/
 playwright-report/
 *.zip
 
+# Local artwork and video rendering
+__pycache__/
+.ruff_cache/
+.venv/
 art/logo.json
 art/token.png
