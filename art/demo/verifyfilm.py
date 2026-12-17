@@ -6,8 +6,10 @@ file = sys.argv[1]
 movie = cv2.VideoCapture(file, cv2.CAP_FFMPEG, [cv2.CAP_PROP_N_THREADS, 2])
 assert movie.isOpened()
 assert round(movie.get(cv2.CAP_PROP_FPS), 5) == 30
-assert movie.get(cv2.CAP_PROP_FRAME_WIDTH) == 1920
-assert movie.get(cv2.CAP_PROP_FRAME_HEIGHT) == 1080
+assert (movie.get(cv2.CAP_PROP_FRAME_WIDTH), movie.get(cv2.CAP_PROP_FRAME_HEIGHT)) in [
+    (1920, 1080),
+    (1280, 720),
+]
 count = 0
 panels = []
 while 1:

@@ -2,9 +2,9 @@
 
 [![Watch the Customora launch walkthrough](../../public/demo/poster.jpg)](https://github.com/AbraHamAHamster/CustomOra/raw/refs/heads/main/docs/demo/Customora.mp4)
 
-[Full quality MP4](https://github.com/AbraHamAHamster/CustomOra/raw/refs/heads/main/docs/demo/Customora.mp4) · [Smaller MP4](https://github.com/AbraHamAHamster/CustomOra/raw/refs/heads/main/public/demo/customora.mp4) · [English captions](Customora.srt)
+[Full quality MP4](https://github.com/AbraHamAHamster/CustomOra/raw/refs/heads/main/docs/demo/Customora.mp4) · [Compact 1080p MP4](https://github.com/AbraHamAHamster/CustomOra/raw/refs/heads/main/docs/demo/Customora-compact.mp4) · [720p MP4](https://github.com/AbraHamAHamster/CustomOra/raw/refs/heads/main/public/demo/customora.mp4) · [English captions](Customora.srt)
 
-A 105.6-second narrated demonstration recorded from the Customora simulator. Both videos run at 1920 × 1080, 30 frames per second with stereo AAC, chapter markers and an optional English subtitle track. The browser player also serves WebVTT captions. The animated diagrams illustrate the same formulas as the app.
+A 105.6-second narrated demonstration recorded from the Customora simulator. The two 1080p downloads and the 720p player version all run at 30 frames per second with stereo AAC, chapter markers and an optional English subtitle track. The browser player also serves WebVTT captions. The animated diagrams illustrate the same formulas as the app.
 
 ## Follow along
 

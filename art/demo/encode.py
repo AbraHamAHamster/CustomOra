@@ -77,7 +77,7 @@ for info, title in zip(parts.values(), names):
     )
 Path("metadata.txt").write_text(s)
 for playlist, filename in [
-    ("web.txt", "../../public/demo/customora.mp4"),
+    ("web.txt", "../../docs/demo/Customora-compact.mp4"),
     ("concat.txt", "../../docs/demo/Customora.mp4"),
 ]:
     sp.run(
@@ -131,3 +131,67 @@ for playlist, filename in [
         check=True,
     )
     print("Wrote", filename, Path(filename).stat().st_size)
+
+# Keep the hosted player below Lovable's 10 MB asset limit.
+player_path = Path("../../public/demo/customora.mp4")
+for stage in (1, 2):
+    args = [
+        "ffmpeg",
+        "-nostdin",
+        "-loglevel",
+        "error",
+        "-y",
+        "-threads",
+        "2",
+        "-i",
+        "../../docs/demo/Customora.mp4",
+        "-map",
+        "0:v:0",
+        "-vf",
+        "scale=1280:720:flags=lanczos",
+        "-filter_threads",
+        "1",
+        "-pix_fmt",
+        "yuv420p",
+        "-c:v",
+        "libx264",
+        "-threads",
+        "2",
+        "-preset",
+        "medium",
+        "-g",
+        "60",
+        "-b:v",
+        "589k",
+        "-pass",
+        str(stage),
+        "-passlogfile",
+        "libpass",
+    ]
+    if stage == 1:
+        args.extend(["-an", "-sn", "-f", "null", "-"])
+    else:
+        args.extend(
+            [
+                "-map",
+                "0:a:0",
+                "-map",
+                "0:s:0",
+                "-map_chapters",
+                "0",
+                "-c:a",
+                "aac",
+                "-b:a",
+                "112k",
+                "-c:s",
+                "copy",
+                "-movflags",
+                "+faststart",
+                "-f",
+                "mp4",
+                str(player_path),
+            ]
+        )
+    sp.run(args, check=True)
+if player_path.stat().st_size >= 10_000_000:
+    raise ValueError("Lower the player bitrate to keep it under 10 MB")

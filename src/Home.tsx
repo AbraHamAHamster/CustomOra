@@ -99,7 +99,15 @@ function Demo({ close }: { close: () => void }) {
           </div>
         )}
         <div className="film-footer">
-          <div className="plans" aria-label="Download simulation plans">
+          <div className="plans" aria-label="Video and sample plan downloads">
+            <a
+              href="https://github.com/AbraHamAHamster/CustomOra/raw/refs/heads/main/docs/demo/Customora.mp4"
+              target="_blank"
+              rel="noreferrer"
+              aria-label="Download full-quality 1080p video"
+            >
+              <Download /> 1080p
+            </a>
             <a href="/demo/ember-meteora.json" download>
               <Download /> Meteora JSON
             </a>

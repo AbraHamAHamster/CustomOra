@@ -57,7 +57,7 @@ try {
   // Some test browsers ship without an H.264 decoder.
   if (await movie.evaluate((video) => video.canPlayType('video/mp4; codecs="avc1.640028, mp4a.40.2"'))) {
     await page.waitForFunction(() => document.querySelector('video')?.readyState >= 2)
-    assert.equal(await movie.evaluate((video) => video.videoWidth), 1920)
+    assert.equal(await movie.evaluate((video) => video.videoWidth), 1280)
     assert.ok(await movie.evaluate((video) => Math.abs(video.duration - 105.6) < 0.2))
     await movie.evaluate((video) => {
       video.textTracks[0].mode = 'hidden'

@@ -1056,3 +1056,36 @@ dialog.wide:has(.demo-film) .modal-head {
     font-size: 11px;
   }
 }
+
+@media (max-width: 600px) {
+  .film-footer .plans {
+    gap: 10px 14px;
+  }
+  .film-footer .plans a {
+    gap: 5px;
+    font-size: 12px;
+  }
+}
+@media (max-width: 430px) {
+  .film-footer .plans {
+    gap: 7px;
+    justify-content: space-between;
+    width: 100%;
+  }
+  .film-footer .plans a {
+    font-size: 11px;
+    gap: 4px;
+  }
+  .film-footer .plans svg {
+    width: 12px;
+    height: 12px;
+  }
+}
+@media (max-width: 350px) {
+  .film-footer .plans a {
+    font-size: 10.5px;
+  }
+  .film-footer .plans a:not(:first-child) svg {
+    display: none;
+  }
+}
