@@ -11,6 +11,7 @@ A 105.6-second narrated demonstration recorded from the Customora simulator. The
 | Time | What to watch |
 | --- | --- |
 | 0:00 | Can a supply of 100 start at the same valuation as a billion? |
+| 0:06 | Browse the seven presets and open the launchpad comparison. |
 | 0:13 | Check minimum supply and choose Meteora DBC. |
 | 0:18 | Add the Ember name, EMBR symbol and [flame logo](ember.svg). |
 | 0:23 | Switch to 100 tokens and watch the starting valuation stay at 25 SOL. |
