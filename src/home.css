@@ -123,7 +123,7 @@ a.primary:hover {
   gap: 14px;
   margin-top: 32px;
 }
-.hero-actions a {
+.hero-actions :is(a, button) {
   min-height: 52px;
   font-weight: 550;
   padding: 0 22px;
@@ -553,7 +553,7 @@ a.primary:hover {
   .hero-copy p {
     max-width: 43vw;
   }
-  .hero-actions a {
+  .hero-actions :is(a, button) {
     padding: 0 18px;
     font-size: 14px;
     min-height: 48px;
@@ -600,7 +600,7 @@ a.primary:hover {
     gap: 10px;
     margin-top: 24px;
   }
-  .hero-actions a {
+  .hero-actions :is(a, button) {
     padding: 0 15px;
     gap: 9px;
     font-size: 13px;
@@ -656,7 +656,7 @@ a.primary:hover {
   .hero h1 {
     margin: 18px 0 17px;
   }
-  .hero-actions a {
+  .hero-actions :is(a, button) {
     min-height: 44px;
     padding: 0 13px;
   }
@@ -735,7 +735,7 @@ a.primary:hover {
     margin-top: 23px;
     gap: 12px;
   }
-  .hero-actions a {
+  .hero-actions :is(a, button) {
     font-size: 14px;
     padding-inline: 16px;
     height: 46px;
@@ -857,7 +857,7 @@ a.primary:hover {
   .hero-actions {
     gap: 10px;
   }
-  .hero-actions a {
+  .hero-actions :is(a, button) {
     padding-inline: 13px;
     font-size: 13px;
   }
@@ -888,7 +888,7 @@ a.primary:hover {
   .hero h1 {
     font-size: 41px;
   }
-  .hero-actions a {
+  .hero-actions :is(a, button) {
     padding-inline: 12px;
     gap: 6px;
     font-size: 12px;
@@ -916,5 +916,143 @@ a.primary:hover {
 @media (prefers-reduced-motion: reduce) {
   .orbit .token-plane {
     transform: translate(-50%, -50%);
+  }
+}
+
+.run-time {
+  font-size: 12px;
+  font-weight: 500;
+  color: #aaa6af;
+  margin-left: 2px;
+  border-left: 1px solid #423f44;
+  padding-left: 12px;
+}
+dialog.wide:has(.demo-film) {
+  width: min(1060px, calc(136dvh - 245px));
+  min-width: min(650px, calc(100vw - 28px));
+}
+dialog.wide:has(.demo-film) .modal-head {
+  margin-bottom: 16px;
+}
+.demo-film video {
+  width: 100%;
+  display: block;
+  background: #0c0b0d;
+  aspect-ratio: 16/9;
+  border-radius: 12px;
+  object-fit: contain;
+}
+.demo-film video::cue {
+  font-family: Inter, sans-serif;
+  font-size: 85%;
+  background: rgba(9, 8, 10, 0.91);
+  color: #fff;
+}
+.demo-film video:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+.chapter-list {
+  margin: 16px 0 0;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px 8px;
+}
+.chapter-list button {
+  font-size: 12px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  color: #b6b3bd;
+  background: #201e22;
+}
+.chapter-list button:hover {
+  color: var(--text);
+  background: #29272c;
+}
+.chapter-list [aria-current='time'] {
+  background: #372217;
+  color: #ffab70;
+}
+.film-footer,
+.plans,
+.plans a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.film-footer {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+.film-footer button,
+.plans a,
+.demo-film p a {
+  font-size: 13px;
+  color: var(--accent);
+}
+.plans {
+  gap: 20px;
+  flex-wrap: wrap;
+}
+.plans a {
+  color: var(--muted);
+  gap: 6px;
+}
+.plans a:hover,
+.film-footer button:hover {
+  color: white;
+}
+.film-footer svg {
+  width: 15px;
+  height: 15px;
+}
+@media (max-width: 1000px) {
+  .hero-actions .run-time {
+    display: none;
+  }
+}
+@media (max-width: 600px) {
+  .home-footer div {
+    gap: 16px;
+  }
+  .chapter-list {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .chapter-list button {
+    padding: 9px 5px;
+  }
+  .film-footer {
+    row-gap: 18px;
+  }
+  .plans {
+    gap: 14px;
+  }
+  .film-footer button,
+  .plans a {
+    font-size: 12px;
+  }
+  .demo-film video {
+    border-radius: 7px;
+  }
+  .film-footer button {
+    padding: 6px 0;
+  }
+}
+@media (max-width: 380px) {
+  .chapter-list button {
+    font-size: 11px;
+  }
+  .home-footer div {
+    gap: 12px;
+  }
+  .plans {
+    gap: 10px;
+  }
+  .plans a {
+    font-size: 11px;
   }
 }

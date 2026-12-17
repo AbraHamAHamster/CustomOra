@@ -4,9 +4,20 @@ A Solana launch studio for designing a token, simulating its bonding curve and c
 
 **Simulation only.** The browser can connect to a wallet for its public address. It never requests a signature, accepts a private key or broadcasts a transaction. Never send funds to a sample address.
 
-![Customora homepage and interactive curve preview](docs/home.png)
+## Watch the demo
+
+[![Customora walkthrough, a Solana launch simulator for Meteora and Raydium](public/demo/poster.jpg)](https://github.com/AbraHamAHamster/CustomOra/raw/refs/heads/main/docs/demo/Customora.mp4)
+
+The 1 minute 46 second walkthrough follows Ember from its first settings to an exported launch plan. It compares 100 tokens with a billion, shows how the creator buy limit works, and runs both SDK checks.
+
+[Download MP4](https://github.com/AbraHamAHamster/CustomOra/raw/refs/heads/main/docs/demo/Customora.mp4) · [Chapters, stills and sample plans](docs/demo) · [English captions](docs/demo/Customora.srt)
+
+Click **Watch demo** on the homepage or open `/?demo=1` to use the built-in player. Select a chapter to jump to its controls. Choose **Try the controls** for the interactive example.
+
 
 ## Explore Customora
+
+![Customora homepage and interactive curve preview](docs/home.png)
 
 Home (`/`) compares the launchpads and offers an interactive Meteora example. Start with 100 tokens, change the supply to 1B and watch the price adjust. Switch the chart to FDV to see why the valuation stays the same. **Use these settings in Launchpad** copies the example into the studio. The studio asks before replacing any customized curve, supply, vesting or transfer hook.
 

@@ -40,7 +40,7 @@ try {
           document.body.scrollWidth <= innerWidth &&
           [
             ...document.querySelectorAll(
-              'nav > *, .hero-actions a, .route-card, .demo-preview, .lesson-options button',
+              'nav > *, .hero-actions a, .hero-actions button, .route-card, .demo-preview, .lesson-options button',
             ),
           ].every((el) => {
             const rect = el.getBoundingClientRect()
@@ -50,6 +50,40 @@ try {
       'home overflow at ' + width,
     )
   }
+  assert.equal(await page.locator('video').count(), 0)
+  await button('Watch demo').click()
+  const movie = dialog.locator('video')
+  await movie.waitFor()
+  // Some test browsers ship without an H.264 decoder.
+  if (await movie.evaluate((video) => video.canPlayType('video/mp4; codecs="avc1.640028, mp4a.40.2"'))) {
+    await page.waitForFunction(() => document.querySelector('video')?.readyState >= 2)
+    assert.equal(await movie.evaluate((video) => video.videoWidth), 1920)
+    assert.ok(await movie.evaluate((video) => Math.abs(video.duration - 105.6) < 0.2))
+    await movie.evaluate((video) => {
+      video.textTracks[0].mode = 'hidden'
+    })
+    await page.waitForFunction(() =>
+      Array.from(document.querySelector('video').textTracks).some((t) => t.cues?.length >= 30),
+    )
+    await dialog.getByRole('button', { name: 'Migration', exact: true }).click()
+    await page.waitForFunction(() => document.querySelector('video').currentTime > 50)
+    assert.ok(await movie.evaluate((video) => video.currentTime < 59))
+  }
+  assert.ok(
+    await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
+    'demo is wider than dialog',
+  )
+  for (const protocol of ['Meteora', 'Raydium']) {
+    const download = page.waitForEvent('download')
+    await link(protocol + ' JSON').click()
+    const plan = JSON.parse(await readFile(await (await download).path(), 'utf8'))
+    assert.equal(plan.mode, 'simulation')
+    assert.equal(plan.launch.protocol, protocol.toLowerCase())
+    assert.equal(plan.launch.supply, protocol === 'Meteora' ? 100 : 1e9)
+  }
+  await button('Try the controls').click()
+  assert.equal(await page.locator('video').count(), 0)
+  await page.locator('#how-title').waitFor()
   await page.getByRole('button', { name: /^Compare/ }).click()
   await dialog.getByRole('link', { name: 'Use Raydium' }).click()
   await heading.waitFor()

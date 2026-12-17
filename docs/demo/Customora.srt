@@ -1,0 +1,155 @@
+1
+00:00:00,500 --> 00:00:01,989
+One hundred tokens.
+
+2
+00:00:01,997 --> 00:00:03,520
+One billion tokens.
+
+3
+00:00:03,528 --> 00:00:05,976
+Can they start at the same valuation?
+
+4
+00:00:06,770 --> 00:00:08,434
+Let's find out in Customora,
+
+5
+00:00:08,442 --> 00:00:10,217
+a launch simulator for Solana.
+
+6
+00:00:10,225 --> 00:00:12,907
+You can try it without connecting a wallet.
+
+7
+00:00:13,703 --> 00:00:15,219
+We'll start on Meteora.
+
+8
+00:00:15,227 --> 00:00:17,835
+It lets us go as low as a hundred tokens.
+
+9
+00:00:18,503 --> 00:00:21,186
+Give the token a name, a ticker, and a logo.
+
+10
+00:00:21,194 --> 00:00:22,549
+We'll call ours Ember.
+
+11
+00:00:23,303 --> 00:00:25,470
+Now watch the chart as we change the supply
+
+12
+00:00:25,478 --> 00:00:27,925
+from one billion to one hundred.
+
+13
+00:00:28,637 --> 00:00:30,483
+The price per token changes.
+
+14
+00:00:30,491 --> 00:00:33,911
+But the starting valuation stays at twenty-five SOL,
+
+15
+00:00:33,919 --> 00:00:36,618
+and the curve follows exactly the same path.
+
+16
+00:00:37,703 --> 00:00:40,895
+With the standard preset, eighty tokens go on the curve.
+
+17
+00:00:40,903 --> 00:00:43,797
+The other twenty are set aside for the liquidity pool.
+
+18
+00:00:44,637 --> 00:00:47,562
+Switch to Custom and drag early pricing down.
+
+19
+00:00:47,570 --> 00:00:50,113
+The curve starts lower, then catches up.
+
+20
+00:00:51,037 --> 00:00:55,325
+Raise the migration target from eighty to a hundred and twenty SOL.
+
+21
+00:00:55,333 --> 00:00:58,411
+Now it takes forty more SOL to reach migration.
+
+22
+00:00:59,037 --> 00:01:01,134
+Want fewer tokens in circulation?
+
+23
+00:01:01,142 --> 00:01:05,451
+Turn on low float and set a quarter of the supply to vest over time.
+
+24
+00:01:06,503 --> 00:01:09,385
+What if the creator tries to buy ten SOL up front?
+
+25
+00:01:09,393 --> 00:01:10,896
+That exceeds the limit.
+
+26
+00:01:10,904 --> 00:01:12,768
+Let's try half a SOL instead.
+
+27
+00:01:13,437 --> 00:01:14,526
+Open the review.
+
+28
+00:01:14,534 --> 00:01:16,980
+You can check the allocation, the fees,
+
+29
+00:01:16,988 --> 00:01:19,169
+and the projected price at migration.
+
+30
+00:01:19,837 --> 00:01:21,364
+Save Ember as a draft.
+
+31
+00:01:21,372 --> 00:01:24,417
+Now let's compare it with a standard launch on Raydium.
+
+32
+00:01:25,170 --> 00:01:28,606
+This configuration requires at least ten million tokens.
+
+33
+00:01:28,614 --> 00:01:32,246
+Set the supply back to one billion and run the check again.
+
+34
+00:01:33,170 --> 00:01:34,842
+The plan is ready to export.
+
+35
+00:01:34,850 --> 00:01:36,858
+You get a file you can inspect,
+
+36
+00:01:36,866 --> 00:01:39,350
+without signing or sending a transaction.
+
+37
+00:01:40,103 --> 00:01:40,917
+Customora.
+
+38
+00:01:40,925 --> 00:01:42,115
+Design your launch.
+
+39
+00:01:42,123 --> 00:01:43,467
+Test every change.

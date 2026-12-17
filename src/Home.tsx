@@ -1,8 +1,9 @@
-import { useState, type CSSProperties, type MouseEvent } from 'react'
+import { useRef, useState, type CSSProperties, type MouseEvent } from 'react'
 import {
   ArrowRight,
   ArrowUpRight,
   CirclePlay,
+  Download,
   GitCompareArrows,
   ShieldCheck,
   BookOpen,
@@ -23,6 +24,100 @@ export function studioPath(protocol?: Protocol) {
 function RouteLogo({ protocol }: { protocol: Protocol }) {
   return (
     <img src={protocol === 'meteora' ? '/meteora.svg' : '/raydium.png'} width="36" height="36" alt="" />
+  )
+}
+
+const chapters = [
+  [0, 'Overview'],
+  [18.13, 'Token setup'],
+  [28.27, 'Supply'],
+  [44.27, 'Curve'],
+  [50.67, 'Migration'],
+  [58.67, 'Vesting'],
+  [66.13, 'Creator buy'],
+  [73.07, 'Review'],
+  [79.47, 'Raydium'],
+  [92.8, 'Export'],
+] as const
+
+function goToExample() {
+  requestAnimationFrame(() => {
+    document.getElementById('how-title')?.focus({ preventScroll: true })
+    document.getElementById('how-it-works')?.scrollIntoView({
+      behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+    })
+  })
+}
+
+function Demo({ close }: { close: () => void }) {
+  const video = useRef<HTMLVideoElement>(null)
+  const [index, activate] = useState(0)
+  const [failed, fail] = useState(false)
+  return (
+    <Dialog title="Launch walkthrough" wide close={close}>
+      <div className="demo-film">
+        <video
+          ref={video}
+          controls
+          playsInline
+          autoPlay={new URLSearchParams(window.location.search).get('demo') !== '1'}
+          aria-label="Customora launch simulation with Ember"
+          poster="/demo/poster.jpg"
+          src="/demo/customora.mp4"
+          onError={() => fail(true)}
+          onTimeUpdate={(e) => {
+            const current = e.currentTarget.currentTime
+            activate(chapters.filter(([s]) => s <= current).length - 1)
+          }}
+        >
+          <track kind="captions" src="/demo/captions.vtt" srcLang="en" label="English" />
+        </video>
+        {failed ? (
+          <p>
+            Playback unavailable.{' '}
+            <a href="/demo/customora.mp4" download>
+              Download the video
+            </a>{' '}
+            or <a href="/demo/captions.vtt">read the captions</a>.
+          </p>
+        ) : (
+          <div className="chapter-list" role="group" aria-label="Video chapters">
+            {chapters.map(([time, label], i) => (
+              <button
+                key={label}
+                aria-current={index === i ? 'time' : undefined}
+                onClick={() => {
+                  const player = video.current
+                  if (!player) return
+                  player.currentTime = time
+                  void player.play().catch(() => {})
+                }}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        )}
+        <div className="film-footer">
+          <div className="plans" aria-label="Download simulation plans">
+            <a href="/demo/ember-meteora.json" download>
+              <Download /> Meteora JSON
+            </a>
+            <a href="/demo/ember-raydium.json" download>
+              <Download /> Raydium JSON
+            </a>
+          </div>
+          <button
+            onClick={() => {
+              close()
+              goToExample()
+            }}
+          >
+            Try the controls <ArrowRight />
+          </button>
+        </div>
+      </div>
+    </Dialog>
   )
 }
 
@@ -192,6 +287,15 @@ export function Home({
   guide: () => void
   apply: (d: Launch) => void
 }) {
+  const [demo, setDemo] = useState(() => new URLSearchParams(window.location.search).get('demo') === '1')
+  const closeDemo = () => {
+    setDemo(false)
+    const url = new URL(window.location.href)
+    if (url.searchParams.has('demo')) {
+      url.searchParams.delete('demo')
+      history.replaceState(history.state, '', url)
+    }
+  }
   const [compare, setCompare] = useState(false)
   return (
     <main className="home">
@@ -215,24 +319,17 @@ export function Home({
               <a href="/launchpad" onClick={go} className="primary">
                 Open launchpad <ArrowRight />
               </a>
-              <a
-                href="#how-it-works"
+              <button
+                type="button"
                 className="secondary"
-                onClick={(e) => {
-                  e.preventDefault()
-                  document.getElementById('how-title')?.focus({ preventScroll: true })
-                  document
-                    .getElementById('how-it-works')
-                    ?.scrollIntoView({
-                      behavior: matchMedia('(prefers-reduced-motion: reduce)').matches
-                        ? 'instant'
-                        : 'smooth',
-                    })
-                }}
+                onClick={() => setDemo(true)}
+                aria-haspopup="dialog"
               >
-                <CirclePlay />
-                How it works
-              </a>
+                <CirclePlay /> Watch demo{' '}
+                <span className="run-time" aria-hidden="true">
+                  1:46
+                </span>
+              </button>
             </div>
           </div>
           <Orbit />
@@ -280,6 +377,15 @@ export function Home({
             Simulation only · No funds required
           </span>
           <div>
+            <a
+              href="#how-it-works"
+              onClick={(e) => {
+                e.preventDefault()
+                goToExample()
+              }}
+            >
+              How it works
+            </a>
             <button onClick={guide}>
               <BookOpen size={16} />
               Docs
@@ -294,6 +400,7 @@ export function Home({
           </div>
         </footer>
       </div>
+      {demo && <Demo close={closeDemo} />}
       {compare && <Compare close={() => setCompare(false)} go={go} />}
     </main>
   )

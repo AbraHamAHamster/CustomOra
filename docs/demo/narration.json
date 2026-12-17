@@ -1,0 +1,18 @@
+[
+ ["question", "One hundred tokens.|One billion tokens.|Can they start at the same valuation?"],
+ ["intro", "Let's find out in Customora,|a launch simulator for Solana.|You can try it without connecting a wallet."],
+ ["choice", "We'll start on Meteora.|It lets us go as low as a hundred tokens."],
+ ["identity", "Give the token a name, a ticker, and a logo.|We'll call ours Ember."],
+ ["scale", "Now watch the chart as we change the supply|from one billion to one hundred."],
+ ["proof", "The price per token changes.|But the starting valuation stays at twenty-five SOL,|and the curve follows exactly the same path."],
+ ["split", "With the standard preset, eighty tokens go on the curve.|The other twenty are set aside for the liquidity pool."],
+ ["curve", "Switch to Custom and drag early pricing down.|The curve starts lower, then catches up."],
+ ["target", "Raise the migration target from eighty to a hundred and twenty SOL.|Now it takes forty more SOL to reach migration."],
+ ["float", "Want fewer tokens in circulation?|Turn on low float and set a quarter of the supply to vest over time."],
+ ["buy", "What if the creator tries to buy ten SOL up front?|That exceeds the limit.|Let's try half a SOL instead."],
+ ["review", "Open the review.|You can check the allocation, the fees,|and the projected price at migration."],
+ ["save", "Save Ember as a draft.|Now let's compare it with a standard launch on Raydium."],
+ ["ray", "This configuration requires at least ten million tokens.|Set the supply back to one billion and run the check again."],
+ ["export", "The plan is ready to export.|You get a file you can inspect,|without signing or sending a transaction."],
+ ["outro", "Customora.|Design your launch.|Test every change."]
+]

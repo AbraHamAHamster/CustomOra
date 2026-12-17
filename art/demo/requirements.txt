@@ -1,0 +1,11 @@
+kokoro-onnx==0.6.1
+onnxruntime==1.32.0
+playwright==1.62.0
+numpy==2.5.5
+fonttools==4.69.1
+brotli==1.2.1
+skia-python==144.1
+scipy==1.18.1
+opencv-python-headless==5.1.0.95
+soundfile==0.14.0
+pyloudnorm==0.2.0
