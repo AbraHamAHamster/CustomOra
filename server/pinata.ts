@@ -2,6 +2,15 @@
 // Never pass a JWT through a browser or a VITE_* variable. This module exposes
 // no HTTP endpoint. The caller must enforce auth, quotas and upload consent.
 import { metadataIssues, type Launch } from '../src/model'
+
+/**
+ * Pins the WebP logo first, then a metadata document that references its IPFS URI.
+ * Both files are public. The caller should obtain consent before invoking this
+ * helper and keep the Pinata token in server-side secret storage.
+ *
+ * Returns the logo URI in `image` and the metadata URI in `uri`. If the second
+ * upload fails, the first file may still be pinned in the owner's account.
+ */
 export async function uploadMetadata(d: Launch, jwt: string, request: typeof fetch = fetch) {
   if (!jwt) throw Error('PINATA_JWT is missing.')
   const bad = metadataIssues(d)
