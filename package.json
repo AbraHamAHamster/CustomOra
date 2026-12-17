@@ -1,7 +1,8 @@
 {
   "name": "customora",
   "version": "0.1.0",
-  "description": "Solana launch design studio for Meteora DBC and Raydium LaunchLab",
+  "description": "Compare and simulate Solana token launches on Meteora DBC and Raydium LaunchLab",
+  "engines": { "node": "^20.19.0 || >=22.12.0" },
   "scripts": {
     "test": "tsx --test tests/*.test.ts",
     "dev": "node scripts/sdk.mjs && vite",
