@@ -4,13 +4,13 @@ import {
   ArrowUpRight,
   CirclePlay,
   Download,
-  GitCompareArrows,
   ShieldCheck,
   BookOpen,
   GitFork,
   ArrowUp,
 } from 'lucide-react'
 import { Dialog } from './Dialogs'
+import { Discover } from './Discover'
 import { Preview } from './Chart'
 import { curve, initial, presets, protocols, type Launch, type Protocol } from './model'
 import { Orbit, Contours } from './Orbit'
@@ -315,14 +315,9 @@ export function Home({
               Simulation mode
             </span>
             <h1 tabIndex={-1}>
-              Launch tokens.
-              <br />
-              <em>Your way.</em>
+              Design a Solana launch<span>.</span>
             </h1>
-            <p>
-              Set your supply, shape the bonding curve, and simulate a Solana token launch on Meteora or
-              Raydium.
-            </p>
+            <p>Set your supply, shape the bonding curve and see how much liquidity moves to the pool.</p>
             <div className="hero-actions">
               <a href="/launchpad" onClick={go} className="primary">
                 Open launchpad <ArrowRight />
@@ -341,18 +336,7 @@ export function Home({
             </div>
           </div>
           <Orbit />
-        </section>
-      </div>
-      <div className="shell home-shell">
-        <section className="routes" aria-labelledby="choice-title">
-          <div className="between routes-heading">
-            <h2 id="choice-title">Choose a launchpad</h2>
-            <button className="compare" onClick={() => setCompare(true)}>
-              <GitCompareArrows size={17} />
-              Compare<span> launchpads</span>
-            </button>
-          </div>
-          <div className="route-grid">
+          <div className="route-grid" role="group" aria-label="Launchpad shortcuts">
             {routes.map((p) => (
               <a
                 key={p}
@@ -362,22 +346,19 @@ export function Home({
                 aria-label={'Open ' + protocols[p]}
               >
                 <Contours ray={p === 'raydium'} />
-                <div className="route-title">
-                  <RouteLogo protocol={p} />
-                  <h3>{protocols[p]}</h3>
-                </div>
-                <p>
-                  {p === 'meteora'
-                    ? 'Fine-tune early pricing with custom curves, low float, and transfer hooks.'
-                    : 'Use a constant-product curve with configurable supply and vesting.'}
-                </p>
-                <span className="route-link">
-                  Open {p === 'meteora' ? 'Meteora' : 'Raydium'} <ArrowUpRight size={17} />
+                <RouteLogo protocol={p} />
+                <span>
+                  {protocols[p]}
+                  <small>{p === 'meteora' ? 'From 100 tokens' : 'From 10M tokens'}</small>
                 </span>
+                <ArrowUpRight size={18} />
               </a>
             ))}
           </div>
         </section>
+      </div>
+      <div className="shell home-shell">
+        <Discover apply={apply} compare={() => setCompare(true)} />
         <Walkthrough apply={apply} />
         <footer className="home-footer">
           <span>

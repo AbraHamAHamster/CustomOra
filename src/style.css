@@ -1,15 +1,15 @@
 :root {
   font-family: 'Inter Variable', sans-serif;
   color-scheme: dark;
-  --bg: #0b0a0c;
-  --panel: #141316;
-  --line: #2a282d;
-  --control: #0f0e11;
-  --edge: #302f34;
+  --bg: #0d0d15;
+  --panel: #15151f;
+  --line: #282835;
+  --control: #101019;
+  --edge: #303040;
   --text: #f6f5f7;
-  --muted: #9c99a2;
-  --light: #cbc9ce;
-  --accent: #ff8c49;
+  --muted: #a09fb1;
+  --light: #cbcad6;
+  --accent: #ff8544;
   --sand: #f5d6b6;
   --heading: 'Space Grotesk Variable', 'Inter Variable', sans-serif;
   --pad: 26px;
@@ -120,7 +120,7 @@ svg {
 header {
   position: relative;
   z-index: 2;
-  background: #0d0c0e;
+  background: #0e0e17;
   border-bottom: 1px solid #ffffff12;
 }
 .top {
@@ -223,12 +223,12 @@ nav .arrow-out {
   stroke-width: 2;
 }
 .secondary {
-  border: 1px solid #36353a;
-  background: #19171b;
+  border: 1px solid #323242;
+  background: #1c1c29;
   color: #edecee;
 }
 .secondary:hover {
-  background: #201f24;
+  background: #242433;
   border-color: #47454c;
 }
 .wallet {
@@ -401,7 +401,7 @@ label {
 .protocols button,
 .shapes button {
   border: 1px solid var(--edge);
-  background: #19171b;
+  background: #1c1c29;
   border-radius: 10px;
   font-size: 14px;
   color: #c7c6cc;
@@ -597,7 +597,7 @@ textarea:focus,
   border-radius: 6px;
   padding: 0 9px;
   color: #aba8b1;
-  background: #201f24;
+  background: #242433;
 }
 .supply-field button:hover {
   background: #2d2c32;
@@ -849,7 +849,7 @@ input[type='range']:hover::-webkit-slider-thumb {
   stroke: #28272c;
 }
 .curve-line {
-  filter: drop-shadow(0 0 5px #ff8c4952);
+  filter: drop-shadow(0 0 5px #ff854452);
 }
 .beacon {
   animation: beacon 2.5s ease infinite;

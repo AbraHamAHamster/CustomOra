@@ -30,6 +30,7 @@ import {
   type Launch,
   type Protocol,
 } from './model'
+import { withPreset } from './presets'
 import { Settings } from './Settings'
 import { Allocation, Preview } from './Chart'
 import { Dialog, Guide, Review, useWallet, WalletDialog } from './Dialogs'
@@ -224,21 +225,11 @@ function App() {
           go={go}
           guide={() => show('guide')}
           apply={(demo) => {
-            const next = {
-              ...d,
-              protocol: demo.protocol,
-              supply: demo.supply,
-              shape: demo.shape,
-              sell: demo.sell,
-              bend: 0,
-              lock: 0,
-              hook: '',
-              target: demo.target,
-            }
+            const next = withPreset(d, demo)
             if (
               (!isStandard(d) || d.protocol !== initial.protocol || d.supply !== initial.supply) &&
               !confirm(
-                'Replace your current supply, curve, vesting and hook settings with this Meteora example? Your token details and saved drafts will stay intact.',
+                `Apply this ${protocols[demo.protocol]} preset? This replaces the supply, curve, migration target and vesting, and clears the transfer hook. Your token details, creator buy and saved drafts will stay intact.`,
               )
             )
               return
