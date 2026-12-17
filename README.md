@@ -1,8 +1,34 @@
 # Customora
 
-A Solana launch studio for designing a token, simulating its bonding curve and checking the result with Meteora DBC or Raydium LaunchLab.
+Design a Solana token launch on **Meteora DBC** or **Raydium LaunchLab**. Pick a preset, adjust the curve and see how many tokens go to buyers, the liquidity pool and vesting. Review the result with the platform SDK and export a JSON plan.
 
 **Simulation only.** The browser can connect to a wallet for its public address. It never requests a signature, accepts a private key or broadcasts a transaction. Never send funds to a sample address.
+
+[Watch the 1:46 walkthrough](#watch-the-demo) · [Run locally](#run-locally) · [Compare 100 tokens with 1B](#why-supply-scales)
+
+![Customora dashboard with seven launch presets and an interactive Meteora example](docs/home.png)
+
+## Choose a starting point
+
+Home (`/`) shows seven simulated launches. Each mini chart traces the modeled price from the first sale to migration, scaled to fit its row. Use **Compare** to see which launchpad supports your setup.
+
+| Preset | Launchpad | Supply | Migration target | Sale / pool / vested |
+| --- | --- | ---: | ---: | ---: |
+| Standard | Meteora | 1B | 80 SOL | 80% / 20% / 0% |
+| Gentle rise | Raydium | 100M | 60 SOL | 65% / 35% / 0% |
+| 100 tokens | Meteora | 100 | 80 SOL | 80% / 20% / 0% |
+| Low float | Meteora | 1M | 100 SOL | 48% / 12% / 40% |
+| Steep rise | Raydium | 1B | 150 SOL | 85% / 15% / 0% |
+| Two-stage curve | Meteora | 10M | 120 SOL | 80% / 20% / 0% |
+| LaunchLab standard | Raydium | 1B | 80 SOL | 80% / 20% / 0% |
+
+- Press **/** to search by preset, platform, supply or curve. Sort by a column heading or the sort menu on mobile. Stars save favorites in this browser.
+- Choose **Customize** to open the preset in Launchpad. This keeps your token details, creator buy and mint suffix preference. Applying a preset replaces the launch settings and clears any transfer hook. Review the buy limit again after changing the curve.
+- Under **How it works**, switch between **100** and **1B**. Watch the price per token change, then select **FDV** to compare the valuations at the same point on the curve.
+
+Launchpad (`/launchpad`) starts with Standard. Direct links can select a platform with `?platform=meteora` or `?platform=raydium`. The studio checks Raydium’s current SOL limits when you select it. Returning through **Open launchpad** keeps your edits. Choose **Save draft** before reloading or closing the tab.
+
+![Customora studio with a standard 80 SOL launch](docs/studio.png)
 
 ## Watch the demo
 
@@ -14,20 +40,9 @@ The 1 minute 46 second walkthrough follows Ember from its first settings to an e
 
 Click **Watch demo** on the homepage or open `/?demo=1` to use the built-in player. Select a chapter to jump to its controls. Choose **Try the controls** for the interactive example.
 
-
-## Explore Customora
-
-![Customora homepage and interactive curve preview](docs/home.png)
-
-Home (`/`) compares the launchpads and offers an interactive Meteora example. Start with 100 tokens, change the supply to 1B and watch the price adjust. Switch the chart to FDV to see why the valuation stays the same. **Use these settings in Launchpad** copies the example into the studio. The studio asks before replacing any customized curve, supply, vesting or transfer hook.
-
-Launchpad (`/launchpad`) starts with the standard 1B preset. Direct links can select a platform with `?platform=meteora` or `?platform=raydium`. You can go back to Home and return to Launchpad without losing your edits. Choose **Save draft** before reloading or closing the tab.
-
-![Customora studio with a standard 80 SOL launch](docs/studio.png)
-
 ## Run locally
 
-Use Node.js 22.12+ or 24 and npm. The studio needs no secrets.
+Use Node.js 22.12+ or 24 and npm. The studio needs no secrets. The dev server defaults to `http://localhost:3000`.
 
 ```sh
 npm ci
@@ -79,6 +94,7 @@ For a constant-product range, let `s` be percentage points sold. With virtual re
 
 | File | Purpose |
 | --- | --- |
+| [src/Discover.tsx](src/Discover.tsx) and [src/presets.ts](src/presets.ts) | Search, favorites, sortable curve previews and the seven starting configurations |
 | [src/Home.tsx](src/Home.tsx) | Launchpad comparison and interactive curve tutorial |
 | [src/Orbit.tsx](src/Orbit.tsx) and [art](art) | Animated orbit, contour art and optional Blender source for the token |
 | [src/model.ts](src/model.ts) | Supply math, creator caps, Raydium limits and integer plan amounts |
