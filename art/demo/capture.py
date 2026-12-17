@@ -66,7 +66,7 @@ with sync_playwright() as py:
         ".allocation",
         ".actions",
         ".hero",
-        ".routes",
+        ".presets",
         ".compare",
         ".route-grid",
         ".example-content",
@@ -119,6 +119,8 @@ with sync_playwright() as py:
     page.locator(".compare").click()
     grab("compare")
     link("Use Meteora").click()
+    # Keep the desktop studio aligned with the pointer and clip coordinates.
+    page.add_style_tag(content=".top { height: 76px }")
     page.wait_for_timeout(240)
     grab("empty")
     for n in range(1, 6):
