@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 280" fill="none" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="glow">
+      <stop stop-color="#ff5d36" stop-opacity="0"/>
+      <stop offset=".36" stop-color="#ff7439"/>
+      <stop offset=".64" stop-color="#ff9771"/>
+      <stop offset=".88" stop-color="#825cff"/>
+      <stop offset="1" stop-color="#754fff" stop-opacity="0"/>
+    </linearGradient>
+    <path id="stream" d="M230 278C585 65 568 404 954 119S1246 207 1540 22" stroke="url(#glow)" stroke-width=".7"/>
+    <g id="wave">
+      <use href="#stream"/>
+      <use href="#stream" transform="rotate(1 742 222)"/>
+      <use href="#stream" transform="rotate(2 742 222)"/>
+      <use href="#stream" transform="rotate(3 742 222)"/>
+      <use href="#stream" transform="rotate(4 742 222)"/>
+    </g>
+  </defs>
+  <use href="#wave" opacity=".36" transform="rotate(-13 742 222)"/>
+  <use href="#wave" opacity=".5" transform="rotate(-8 742 222)"/>
+  <use href="#wave" opacity=".9" transform="rotate(-3 742 222)"/>
+  <use href="#wave" opacity=".65" transform="rotate(2 742 222)"/>
+  <use href="#wave" opacity=".42" transform="rotate(7 742 222)"/>
+  <use href="#wave" opacity=".23" transform="rotate(12 742 222)"/>
+</svg>
