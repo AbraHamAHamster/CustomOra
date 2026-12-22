@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import {
   Wallet,
   FolderOpen,
+  ChartSpline,
   ArrowRight,
   Bookmark,
   Trash2,
@@ -15,12 +16,15 @@ import '@fontsource-variable/inter'
 import '@fontsource-variable/space-grotesk'
 import './style.css'
 import './home.css'
+import './explore.css'
+import { Explore } from './Explore'
 import { Home, studioPath, type Navigate } from './Home'
 import { Solana, Waves } from './art'
 import {
   initial,
   isStandard,
   protocols,
+  destinations,
   curve,
   issues,
   parseLimits,
@@ -54,8 +58,9 @@ function readDrafts(): Draft[] {
     return []
   }
 }
-function isStudio() {
-  return window.location.pathname.replace(/\/+$/, '') === '/launchpad'
+function currentPage() {
+  const path = window.location.pathname.replace(/\/+$/, '')
+  return path === '/launchpad' || path === '/explore' ? path : '/'
 }
 
 function selectedProtocol(): Protocol | undefined {
@@ -64,10 +69,11 @@ function selectedProtocol(): Protocol | undefined {
 }
 
 function App() {
-  const [studio, setStudio] = useState(isStudio)
+  const [page, setPage] = useState(currentPage)
+  const studio = page === '/launchpad'
   const [d, set] = useState<Launch>(() => ({
     ...initial,
-    protocol: isStudio() ? (selectedProtocol() ?? initial.protocol) : initial.protocol,
+    protocol: studio ? (selectedProtocol() ?? initial.protocol) : initial.protocol,
   }))
   const [modal, show] = useState<Modal>(null)
   const [drafts, setDrafts] = useState<Draft[]>(readDrafts)
@@ -81,11 +87,11 @@ function App() {
   const address = wallet.session?.address
   const close = () => show(null)
   const syncRoute = () => {
-    const next = isStudio()
+    const next = currentPage()
     const platform = selectedProtocol()
-    if (next && platform)
+    if (next === '/launchpad' && platform)
       set((old) => (old.protocol === platform ? old : { ...old, protocol: platform, bend: 0, hook: '' }))
-    setStudio(next)
+    setPage(next)
     close()
   }
   useEffect(() => {
@@ -93,13 +99,17 @@ function App() {
     return () => window.removeEventListener('popstate', syncRoute)
   }, [])
   useEffect(() => {
-    document.title = studio ? 'Launchpad · Customora' : 'Customora · Solana token launch studio'
+    document.title = studio
+      ? 'Launchpad · Customora'
+      : page === '/explore'
+        ? 'Explore tokens · Customora'
+        : 'Customora · Solana token launch studio'
     if (studio) {
       const query = new URLSearchParams(location.search)
       query.set('platform', d.protocol)
       history.replaceState(history.state, '', '/launchpad?' + query + location.hash)
     }
-  }, [studio, d.protocol])
+  }, [studio, page, d.protocol])
   const openPath = (path: string) => {
     if (path === '/launchpad') path = studioPath(d.protocol)
     if (path !== location.pathname + location.search) history.pushState({}, '', path)
@@ -188,11 +198,20 @@ function App() {
           <nav aria-label="Main">
             <a
               href="/"
-              className={!studio ? 'active' : ''}
-              aria-current={!studio ? 'page' : undefined}
+              className={page === '/' ? 'active' : ''}
+              aria-current={page === '/' ? 'page' : undefined}
               onClick={go}
             >
               Home
+            </a>
+            <a
+              href="/explore"
+              aria-label="Explore tokens"
+              className={page === '/explore' ? 'active' : ''}
+              aria-current={page === '/explore' ? 'page' : undefined}
+              onClick={go}
+            >
+              Explore<span className="nav-extra"> tokens</span>
             </a>
             <a
               href="/launchpad"
@@ -220,7 +239,9 @@ function App() {
           </button>
         </div>
       </header>
-      {!studio ? (
+      {page === '/explore' ? (
+        <Explore notice={notice} />
+      ) : !studio ? (
         <Home
           go={go}
           guide={() => show('guide')}
@@ -241,8 +262,18 @@ function App() {
           <Waves />
           <div className="shell">
             <div className="intro">
-              <h1 tabIndex={-1}>Launch studio</h1>
-              <p>Customize your token and simulate its launch on Solana.</p>
+              <h1 tabIndex={-1}>
+                Launch studio<span aria-hidden="true">.</span>
+              </h1>
+              <p>Simulate your token’s price, supply and migration on Solana.</p>
+              <div className="migration-route">
+                <img src={d.protocol === 'meteora' ? '/meteora.svg' : '/raydium.png'} alt="" />
+                {protocols[d.protocol]} <ArrowRight size={15} aria-label="migrates to" />{' '}
+                {destinations[d.protocol]}
+              </div>
+              <button className="quick-preview" aria-label="Preview launch curve" onClick={showChart}>
+                <ChartSpline size={16} /> Preview
+              </button>
             </div>
             <div className="workspace">
               <Settings

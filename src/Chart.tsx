@@ -224,9 +224,9 @@ export function Preview({
           Curve preview
         </h2>
         <div className="row">
-          <span className="live">
+          <span className="model-tag">
             <i />
-            Live
+            Simulated
           </span>
           {!large && (
             <button className="icon-button" onClick={expand} aria-label="Expand chart">
