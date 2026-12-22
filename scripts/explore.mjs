@@ -59,6 +59,10 @@ try {
     initial = true,
     unavailable = false,
     quoteIds = []
+  const jupiterRequests = []
+  page.on('request', (request) => {
+    if (request.url().startsWith('https://api.jup.ag/')) jupiterRequests.push(request)
+  })
   const respond = (route, json, fail = false) =>
     route.fulfill(down || fail ? { status: 503, json: {} } : { json })
   await page.route('https://api.jup.ag/tokens/v2/recent*', (route) =>
@@ -76,6 +80,18 @@ try {
   await btn('Pause automatic updates').click()
   assert.deepEqual(await symbols(), ['PEARL', 'TIDE', 'NOVA', 'SUN'])
   assert.deepEqual(quoteIds, [address(3), address(4)])
+  assert.equal(jupiterRequests.length, 2)
+  await page.reload()
+  await rows.first().waitFor()
+  await btn('Pause automatic updates').click()
+  assert.equal(jupiterRequests.length, 4)
+  const starts = jupiterRequests.map((r) => r.timing().startTime)
+  // Allow for timing differences between the JS clock and the browser network process.
+  for (let i = 1; i < starts.length; i++)
+    assert.ok(
+      starts[i] - starts[i - 1] >= 1800,
+      'Jupiter requests should be spaced across reloads: ' + starts,
+    )
   await btn('Watch PEARL').click()
   await btn('Price').click()
   assert.deepEqual(await symbols(), ['SUN', 'TIDE', 'PEARL', 'NOVA'])

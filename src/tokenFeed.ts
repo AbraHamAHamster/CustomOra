@@ -198,7 +198,32 @@ export function mergeTokens(listings: Token[], quotes: Token[], watch: string[])
   return [...unique.values()]
 }
 
+// Jupiter allows 0.5 requests/second without a key. Remember just the time in
+// this tab so back/forward navigation and a page reload share the same budget.
+const timeKey = 'customora.jupiter.lastRequest'
+let lastJupiter = 0
+async function paceJupiter(signal: AbortSignal) {
+  const now = Date.now()
+  try {
+    const stored = Number(sessionStorage.getItem(timeKey))
+    if (stored <= now) lastJupiter = Math.max(lastJupiter, stored)
+  } catch {
+    // The in-memory timestamp also works when storage is blocked.
+  }
+  const delay = 2050 - (now - lastJupiter)
+  if (delay > 0 && delay <= 2050) await new Promise((resolve) => setTimeout(resolve, delay))
+  signal.throwIfAborted()
+  lastJupiter = Date.now()
+  try {
+    sessionStorage.setItem(timeKey, String(lastJupiter))
+  } catch {
+    // Storage is optional.
+  }
+}
+
 async function read(url: string, signal: AbortSignal) {
+  const jupiter = url.startsWith('https://api.jup.ag/')
+  if (jupiter) await paceJupiter(signal)
   const controller = new AbortController()
   const cancel = () => controller.abort()
   signal.throwIfAborted()
@@ -209,7 +234,8 @@ async function read(url: string, signal: AbortSignal) {
       signal: controller.signal,
       credentials: 'omit',
       referrerPolicy: 'no-referrer',
-      cache: 'no-store',
+      // Reuse Jupiter's 5–10 second cache during rapid navigation.
+      cache: jupiter ? 'default' : 'no-store',
     })
     if (!response.ok) throw Error('Feed unavailable')
     return (await response.json()) as unknown
@@ -219,7 +245,6 @@ async function read(url: string, signal: AbortSignal) {
   }
 }
 export async function fetchListing(watch: string[], signal: AbortSignal): Promise<Listing> {
-  const start = Date.now()
   const missing: string[] = []
   async function source(url: string, label: string, parse: (v: unknown) => Token[]) {
     try {
@@ -245,10 +270,7 @@ export async function fetchListing(watch: string[], signal: AbortSignal): Promis
   ].slice(0, 75)
   let quotes: Token[] = []
   if (ids.length) {
-    // Space out public Jupiter requests and batch all tracked mints in one call.
-    const delay = 1200 - (Date.now() - start)
-    if (delay > 0) await new Promise((resolve) => setTimeout(resolve, delay))
-    signal.throwIfAborted()
+    // Batch all tracked mints in one call.
     quotes = await source(feedUrls.quotes + ids.join(','), 'Jupiter prices', parseJupiter)
   }
   const rows = mergeTokens([...ray, ...met, ...recent], [...recent, ...quotes], watch)

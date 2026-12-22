@@ -81,7 +81,8 @@ function useFeed(watch: string[]) {
         setBusy(false)
       } else if (!paused) void update()
     }
-    if (!paused || attempt > 0) void update()
+    // Let a discarded React mount or a quick route change cancel before starting network work.
+    if (!paused || attempt > 0) timer = window.setTimeout(update, 50)
     else setBusy(false)
     document.addEventListener('visibilitychange', visible)
     return () => {
