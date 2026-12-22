@@ -4,7 +4,7 @@ Design a Solana token launch on **Meteora DBC** or **Raydium LaunchLab**. Pick a
 
 **Simulation only.** The browser can connect to a wallet for its public address. It never requests a signature, accepts a private key or broadcasts a transaction. Never send funds to a sample address.
 
-[Watch the 1:46 walkthrough](#watch-the-demo) · [Run locally](#run-locally) · [Compare 100 tokens with 1B](#why-supply-scales)
+[Explore tokens](#explore-tokens) · [Watch the 1:46 walkthrough](#watch-the-demo) · [Run locally](#run-locally) · [Compare 100 tokens with 1B](#why-supply-scales)
 
 ![Customora dashboard with seven launch presets and an interactive Meteora example](docs/home.png)
 
@@ -30,6 +30,18 @@ Launchpad (`/launchpad`) starts with Standard. Direct links can select a platfor
 
 ![Customora studio with a standard 80 SOL launch](docs/studio.png)
 
+## Explore tokens
+
+Open **Explore tokens** (`/explore`) to browse public Solana markets without connecting a wallet. The feed combines [Jupiter’s recent first pools](https://api.jup.ag/tokens/v2/recent), [new Raydium LaunchLab mints](https://launch-mint-v1.raydium.io/get/list?sort=new&size=30) and [active Meteora DBC pools](https://api.geckoterminal.com/api/v2/networks/solana/dexes/meteora-dbc/pools?include=base_token,quote_token&sort=h24_volume_usd_desc) ranked by 24-hour volume. This is a selection of public listings. Local simulations and drafts stay private.
+
+- Filter by venue or press **/** to search the loaded tokens. Sort by pool age, USD price, five-minute change, fully diluted value or liquidity. Open a token for its full mint address and external market links. Names and tickers are easy to copy. Always verify the mint independently.
+- Star up to 20 mints on this device. The browser sends watched mint addresses to Jupiter for quotes, even after they leave the discovery list. Jupiter supplies token metrics where available. GeckoTerminal provides fallback pool metrics for DBC.
+- The page checks for updates about every 20 seconds while visible. Pause or refresh at any time. Data providers may delay, omit or rate-limit results. A dash means a metric is unavailable. Failed refreshes leave the last successful results and timestamp visible.
+
+![Explore tokens with illustrative market data](docs/explore.png)
+
+*This screenshot uses test data. The app loads public listings and never substitutes examples when data is unavailable.*
+
 ## Watch the demo
 
 [![Customora walkthrough, a Solana launch simulator for Meteora and Raydium](public/demo/poster.jpg)](https://github.com/AbraHamAHamster/CustomOra/raw/refs/heads/main/docs/demo/Customora.mp4)
@@ -49,7 +61,7 @@ npm ci
 npm run dev
 ```
 
-For a static deployment, serve `dist/` and rewrite `/launchpad` to `/index.html` so direct links and reloads work.
+For a static deployment, serve `dist/` and rewrite `/launchpad` and `/explore` to `/index.html` so direct links and reloads work.
 
 Both the dev and production build commands compile the two SDK workers into `public/sdk/`. Run the npm scripts when deploying. Calling Vite directly skips that step. Restart the dev server after changing a worker's SDK adapter.
 
@@ -95,6 +107,7 @@ For a constant-product range, let `s` be percentage points sold. With virtual re
 | File | Purpose |
 | --- | --- |
 | [src/Discover.tsx](src/Discover.tsx) and [src/presets.ts](src/presets.ts) | Search, favorites, sortable curve previews and the seven starting configurations |
+| [src/Explore.tsx](src/Explore.tsx) and [src/tokenFeed.ts](src/tokenFeed.ts) | Public token discovery, quote updates, watchlist and provider validation |
 | [src/Home.tsx](src/Home.tsx) | Launchpad comparison and interactive curve tutorial |
 | [src/Orbit.tsx](src/Orbit.tsx) and [art](art) | Animated orbit, contour art and optional Blender source for the token |
 | [src/model.ts](src/model.ts) | Supply math, creator caps, Raydium limits and integer plan amounts |
@@ -104,6 +117,10 @@ For a constant-product range, let `s` be percentage points sold. With virtual re
 | [tests](tests) | Scaling, limits, SDK comparison, mock RPC and Pinata tests |
 
 Use `npm run check -- path/to/plan.json` for a local SDK calculation. The command uses the saved Raydium limits. Never treat exported JSON as permission to sign.
+
+### RPC and uploads
+
+Explore calls public market APIs directly. It needs no Pinata credentials, private Solana RPC endpoint or database. The studio prepares unsigned instructions. A real launch flow will need a reliable Solana RPC connection for current accounts, simulation, submission and confirmation. Keep any credentialed RPC URL in a server secret and expose only the operations the app needs through a rate-limited backend. Pinata handles public logo and metadata uploads separately.
 
 ### Before testing with funds
 
