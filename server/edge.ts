@@ -1,7 +1,7 @@
 import { cloudPublisher, profileUrl, uploadLaunchAssets } from './pinata'
 import { validMint } from '../src/launchRegistry'
 import { decode64 } from '../src/launchApi'
-import { Connection } from '@solana/web3.js'
+import { mainnetConnection, RpcUnavailable } from './rpc'
 import { LaunchEngine, Refusal } from './engine'
 import { cloudStore } from './store'
 
@@ -51,12 +51,7 @@ export function createHandler(env: Environment, wait: Background) {
   )
   const engine = endpoint.startsWith('https://')
     ? new LaunchEngine(
-        new Connection(endpoint, {
-          commitment: 'confirmed',
-          disableRetryOnRateLimit: true,
-          fetch: (url, init) =>
-            fetch(url, { ...init, redirect: 'error', signal: AbortSignal.timeout(10000) }),
-        }),
+        mainnetConnection(env.get('SOLANA_RPC_URL')),
         store,
         storage,
         (mint) =>
@@ -147,6 +142,7 @@ export function createHandler(env: Environment, wait: Background) {
       }
     } catch (e) {
       // Provider errors can include secret URLs. Keep them out of responses and logs.
+      if (e instanceof RpcUnavailable) return respond({ error: e.message }, 503)
       if (e instanceof Refusal) return respond({ error: e.message }, 400)
       return respond(
         { error: 'The launch service could not complete this step. Check status before retrying.' },

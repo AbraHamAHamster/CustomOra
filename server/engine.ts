@@ -8,6 +8,7 @@ import { validMint, validSignature } from '../src/launchRegistry'
 import { decode64, proofMessage, type Intent, type Progress, type Quote } from '../src/launchApi'
 import { mainnetGenesis, verifiedReceipt } from './launches'
 import type { Publisher } from './pinata'
+import { RpcUnavailable } from './rpc'
 import type { Job, Store } from './store'
 
 export class Refusal extends Error {}
@@ -97,7 +98,11 @@ export class LaunchEngine {
   ) {}
   async mainnet() {
     check(
-      (await this.rpc.getGenesisHash()) === mainnetGenesis,
+      (await this.rpc.getGenesisHash().catch((e) => {
+        throw e instanceof RpcUnavailable
+          ? e
+          : new RpcUnavailable('Solana could not verify the network. Try again.')
+      })) === mainnetGenesis,
       'Check the Solana mainnet RPC configuration.',
     )
   }
@@ -117,10 +122,16 @@ export class LaunchEngine {
     check(i.storage === this.storage, 'Upload provider changed. Review the new provider.')
     const { creator, mint, config, d, id } = i
     await this.mainnet()
-    const [wallet, mintInfo, configInfo] = await this.rpc.getMultipleAccountsInfo(
-      [creator, mint, ...(config ? [config] : [])].map((k) => new PublicKey(k)),
-      'confirmed',
-    )
+    const [wallet, mintInfo, configInfo] = await this.rpc
+      .getMultipleAccountsInfo(
+        [creator, mint, ...(config ? [config] : [])].map((k) => new PublicKey(k)),
+        'confirmed',
+      )
+      .catch((e) => {
+        throw e instanceof RpcUnavailable
+          ? e
+          : new RpcUnavailable('Solana could not read the launch accounts. Try again.')
+      })
     check(!mintInfo && !configInfo, 'Mint or config already exists. Check your previous launch.')
     check(
       wallet && BigInt(wallet.lamports) > parseSol(d.buy)!,
