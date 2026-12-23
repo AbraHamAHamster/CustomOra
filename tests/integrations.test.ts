@@ -1,6 +1,15 @@
 import { test } from 'node:test'
+import bs58 from 'bs58'
+import { prepareTrackedLaunch, finalizedLaunch } from '../server/launches'
+import { parseRegistry } from '../src/launchRegistry'
 import assert from 'node:assert/strict'
-import { Connection, Keypair, PublicKey, type AccountInfo } from '@solana/web3.js'
+import {
+  Connection,
+  Keypair,
+  PublicKey,
+  type AccountInfo,
+  type TransactionResponse,
+} from '@solana/web3.js'
 import { NATIVE_MINT, TOKEN_PROGRAM_ID, MINT_SIZE } from '@solana/spl-token'
 import {
   LAUNCHPAD_CONFIG,
@@ -106,3 +115,66 @@ test('Pinata uses authorization only on the server and uploads image before JSON
   assert.equal(JSON.parse(result).image, 'ipfs://' + cid)
   assert.ok(!result.includes('fake-test-token'))
 })
+
+for (const protocol of ['meteora', 'raydium'] as const) {
+  test(
+    protocol + ' only lists the exact successful finalized pool transaction prepared by Customora',
+    async () => {
+      const rpc = fixture()
+      const signature = bs58.encode(new Uint8Array(64).fill(3))
+      rpc.getLatestBlockhash = async () => ({
+        blockhash: Keypair.generate().publicKey.toBase58(),
+        lastValidBlockHeight: 1000,
+      })
+      rpc.getGenesisHash = async () => '5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d'
+      const { pending, transactions } = await prepareTrackedLaunch(
+        rpc,
+        { ...draft, protocol },
+        ctx,
+        Keypair.generate().publicKey,
+      )
+      assert.equal(transactions.length, protocol === 'meteora' ? 2 : 1)
+      const pool = transactions.at(-1)!
+      const finalized: TransactionResponse = {
+        slot: 400,
+        blockTime: 1735830120,
+        transaction: { signatures: [signature], message: pool.compileMessage() },
+        meta: { err: null, fee: 5000, preBalances: [], postBalances: [] },
+      }
+      let result: TransactionResponse | null = null
+      rpc.getTransaction = async (id: string, options?: { commitment?: string }) => {
+        assert.equal(id, signature)
+        assert.equal(options?.commitment, 'finalized')
+        return result
+      }
+      await assert.rejects(finalizedLaunch(rpc, pending, signature), /not finalized/)
+      result = { ...finalized, meta: null }
+      await assert.rejects(finalizedLaunch(rpc, pending, signature), /not finalized/)
+      result = { ...finalized, meta: { ...finalized.meta!, err: 'TransactionError' } }
+      await assert.rejects(finalizedLaunch(rpc, pending, signature), /not finalized/)
+      result = finalized
+      const receipt = await finalizedLaunch(rpc, pending, signature)
+      assert.equal(receipt.mint, ctx.mint.toBase58())
+      assert.equal(receipt.protocol, protocol)
+      assert.equal(receipt.launchedAt, 1735830120000)
+      assert.equal('poolMessage' in receipt, false)
+      assert.deepEqual(
+        parseRegistry({ source: 'customora', network: 'mainnet-beta', version: 1, launches: [receipt] }),
+        [receipt],
+      )
+      pool.recentBlockhash = Keypair.generate().publicKey.toBase58()
+      result = { ...finalized, transaction: { signatures: [signature], message: pool.compileMessage() } }
+      await assert.rejects(finalizedLaunch(rpc, pending, signature), /does not match/)
+      if (protocol === 'meteora') {
+        result = {
+          ...finalized,
+          transaction: { signatures: [signature], message: transactions[0].compileMessage() },
+        }
+        await assert.rejects(finalizedLaunch(rpc, pending, signature), /does not match/)
+      }
+      result = finalized
+      rpc.getGenesisHash = async () => 'devnet'
+      await assert.rejects(finalizedLaunch(rpc, pending, signature), /mainnet/)
+    },
+  )
+}
