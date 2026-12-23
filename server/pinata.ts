@@ -1,6 +1,8 @@
-// Server-only library for a future authenticated Lovable Cloud function.
+// Server-only library. The live path receives fixed-size raw pixels after wallet authentication.
 // Never pass a JWT through a browser or a VITE_* variable. This module exposes
 // no HTTP endpoint. The caller must enforce auth, quotas and upload consent.
+import { encode64 } from '../src/launchApi'
+import { encode } from 'fast-png'
 import { metadataIssues, type Launch } from '../src/model'
 
 /**
@@ -25,6 +27,59 @@ export async function uploadMetadata(d: Launch, jwt: string, request: typeof fet
     new TextDecoder().decode(bytes.slice(8, 12)) !== 'WEBP'
   )
     throw Error('Invalid WebP file.')
+  return uploadFiles(d, jwt, request, new Blob([bytes], { type: 'image/webp' }), 'logo.webp')
+}
+
+export type Publisher = (d: Launch, pixels: Uint8Array) => Promise<{ image: string; uri: string }>
+export const profileUrl = (mint: string) => 'https://customora.fun/t/' + mint + '.json'
+
+export function cloudPublisher(
+  base: string,
+  key: string,
+  mint: string,
+  request: typeof fetch = fetch,
+): Publisher {
+  return async (d, pixels) => {
+    if (!key || pixels.length !== 256 * 256 * 4) throw Error('Invalid upload.')
+    const uri = profileUrl(mint)
+    const image = uri.replace(/\.json$/, '.png')
+    const data = encode({ width: 256, height: 256, data: pixels, channels: 4, depth: 8 })
+    const metadata = {
+      name: d.name.trim(),
+      symbol: d.symbol,
+      description: d.description,
+      image,
+      ...(d.website ? { external_url: d.website } : {}),
+    }
+    const response = await request(base + '/rest/v1/customora_profiles', {
+      method: 'POST',
+      headers: {
+        apikey: key,
+        ...(key.startsWith('sb_') ? {} : { Authorization: 'Bearer ' + key }),
+        'Content-Type': 'application/json',
+        Prefer: 'return=minimal',
+      },
+      body: JSON.stringify({ mint, metadata, logo_png: encode64(data) }),
+      redirect: 'error',
+      signal: AbortSignal.timeout(12000),
+    })
+    if (!response.ok) throw Error('Cloud rejected profile.')
+    return { image, uri }
+  }
+}
+
+export async function uploadLaunchAssets(
+  d: Launch,
+  pixels: Uint8Array,
+  jwt: string,
+  request: typeof fetch = fetch,
+) {
+  if (!jwt || pixels.length !== 256 * 256 * 4) throw Error('Invalid upload.')
+  const png = encode({ width: 256, height: 256, data: pixels, channels: 4, depth: 8 })
+  return uploadFiles(d, jwt, request, new Blob([new Uint8Array(png)], { type: 'image/png' }), 'logo.png')
+}
+
+async function uploadFiles(d: Launch, jwt: string, request: typeof fetch, logo: Blob, filename: string) {
   async function pin(blob: Blob, name: string) {
     const form = new FormData()
     form.append('network', 'public')
@@ -42,7 +97,7 @@ export async function uploadMetadata(d: Launch, jwt: string, request: typeof fet
       throw Error('Invalid upload receipt.')
     return 'ipfs://' + data.cid
   }
-  const image = await pin(new Blob([bytes], { type: 'image/webp' }), 'logo.webp')
+  const image = await pin(logo, filename)
   const metadata = {
     name: d.name.trim(),
     symbol: d.symbol,

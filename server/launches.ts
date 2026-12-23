@@ -1,12 +1,12 @@
-// Server-only integration for the future launch service. No public write endpoint.
+// Server-only transaction verification. No public write endpoint.
 // Never accept a PendingLaunch from a client. Load it from the server's own
 // pre-signing record and accept only the transaction id from the caller.
-import type { Connection, PublicKey } from '@solana/web3.js'
+import type { Connection, PublicKey, VersionedTransactionResponse } from '@solana/web3.js'
 import { prepareMeteora, prepareRaydium, type BuildContext } from '../src/chain/transactions'
 import { validSignature, type LaunchReceipt } from '../src/launchRegistry'
 import type { Launch } from '../src/model'
 
-const mainnetGenesis = '5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d'
+export const mainnetGenesis = '5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d'
 
 type PendingLaunch = Readonly<
   Pick<LaunchReceipt, 'mint' | 'protocol' | 'name' | 'symbol' | 'supply'> & { poolMessage: string }
@@ -52,6 +52,14 @@ export async function finalizedLaunch(
     commitment: 'finalized',
     maxSupportedTransactionVersion: 0,
   })
+  return verifiedReceipt(pending, signature, result)
+}
+
+export function verifiedReceipt(
+  pending: PendingLaunch,
+  signature: string,
+  result: VersionedTransactionResponse | null,
+): LaunchReceipt {
   if (!result || result.meta?.err !== null || !result.blockTime)
     throw Error('Launch has not finalized successfully.')
   // The full message binds the blockhash, signer accounts, program, mint, pool,

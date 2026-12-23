@@ -1,0 +1,3 @@
+[functions.customora]
+# Wallet proofs and exact transaction signatures are validated in the function.
+verify_jwt = false
