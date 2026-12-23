@@ -56,6 +56,32 @@ nav .arrow-out {
 .top .wallet svg {
   width: 16px;
 }
+.socials {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: 4px;
+  margin-right: 14px;
+}
+.socials a {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  color: #b0afc1;
+  border-radius: 8px;
+  transition:
+    color 0.18s,
+    background-color 0.18s;
+}
+.socials a:hover {
+  color: var(--accent);
+  background: #ff691510;
+}
+.socials svg {
+  width: 16px;
+  height: 16px;
+}
 h1[tabindex],
 #how-title {
   outline: none;
@@ -830,6 +856,15 @@ h1[tabindex],
     width: 248px;
   }
 }
+@media (max-width: 1000px) {
+  .top .socials {
+    margin-left: auto;
+    margin-right: 10px;
+  }
+  .top .wallet {
+    margin-left: 0;
+  }
+}
 @media (max-width: 960px) {
   .top nav {
     gap: 21px;
@@ -1074,6 +1109,33 @@ h1[tabindex],
   }
 }
 @media (max-width: 380px) {
+  .top .socials {
+    gap: 4px;
+    margin-right: 6px;
+  }
+  .socials a {
+    width: 24px;
+    height: 30px;
+  }
+  .socials svg {
+    width: 14px;
+    height: 14px;
+  }
+  .top .wallet {
+    font-size: 11px;
+    padding: 0 8px;
+    gap: 4px;
+  }
+  .top .wallet svg {
+    width: 14px;
+  }
+  .brand {
+    font-size: 18px;
+  }
+  .brand img {
+    width: 24px;
+    height: 24px;
+  }
   .compare {
     padding-inline: 10px;
   }
