@@ -32,15 +32,21 @@ Launchpad (`/launchpad`) starts with Standard. Direct links can select a platfor
 
 ## Explore tokens
 
-Open **Explore tokens** (`/explore`) to browse public Solana markets without connecting a wallet. The feed combines [Jupiter’s recent first pools](https://api.jup.ag/tokens/v2/recent), [new Raydium LaunchLab mints](https://launch-mint-v1.raydium.io/get/list?sort=new&size=30) and [active Meteora DBC pools](https://api.geckoterminal.com/api/v2/networks/solana/dexes/meteora-dbc/pools?include=base_token,quote_token&sort=h24_volume_usd_desc) ranked by 24-hour volume. This is a selection of public listings. Local simulations and drafts stay private.
+**Explore tokens** (`/explore`) shows only Solana mainnet launches made through Customora on Meteora DBC or Raydium LaunchLab. The studio currently runs simulations, so the list starts empty. Drafts, sample plans and tokens launched elsewhere stay out of Explore. An `ora` address ending or a matching ticker cannot establish who launched a token.
 
-- Filter by venue or press **/** to search the loaded tokens. Sort by pool age, USD price, five-minute change, fully diluted value or liquidity. Open a token for its full mint address and external market links. Names and tickers are easy to copy. Always verify the mint independently.
-- Star up to 20 mints on this device. The browser sends watched mint addresses to Jupiter for quotes, even after they leave the discovery list. Jupiter supplies token metrics where available. GeckoTerminal provides fallback pool metrics for DBC.
-- The page checks for updates about every 20 seconds while visible. Pause or refresh at any time. Data providers may delay, omit or rate-limit results. A dash means a metric is unavailable. Failed refreshes leave the last successful results and timestamp visible.
+![Explore waiting for the first Customora launch](docs/explore.png)
 
-![Explore tokens with illustrative market data](docs/explore.png)
+Once there are launches, filter by venue, search by name, symbol or mint, and star up to 20 tokens on this device. Open a listing to see the full mint and its launch transaction on Solscan. A listing does not establish that a token is safe.
 
-*This screenshot uses test data. The app loads public listings and never substitutes examples when data is unavailable.*
+Explore checks [Customora’s launch list](public/customora-launches.json) about every 20 seconds while visible. Jupiter only receives listed mint addresses for market data. It cannot add tokens or change the recorded name, launch time, supply or venue. A dash means a metric is unavailable. If the launch list is missing or invalid, the app shows an error and offers a retry.
+
+### Connecting live launches
+
+The checked-in JSON file is a read-only starting point. The browser validates its structure and trusts Customora to publish only verified records. Automatic publication is not active. When the production launch service is ready, it should serve the same JSON format at `/customora-launches.json` from its own records.
+
+1. Call [prepareTrackedLaunch](server/launches.ts) on the server, then save the pending record privately before wallet approval. It binds the mint and launch settings to the exact pool creation message. Rebuild the record if the blockhash expires or the transaction changes.
+2. After submission, load the original server record. Pass it and the pool transaction signature to `finalizedLaunch`. The helper checks the mainnet genesis hash, finalized status, successful execution, signature and full transaction message against the server’s preparation. A Meteora config transaction alone cannot qualify.
+3. Store only the returned public receipt in the launch list, with unique mint and signature constraints. Never accept pending records or public receipts supplied by a browser. There is no public write endpoint.
 
 ## Watch the demo
 
@@ -107,12 +113,13 @@ For a constant-product range, let `s` be percentage points sold. With virtual re
 | File | Purpose |
 | --- | --- |
 | [src/Discover.tsx](src/Discover.tsx) and [src/presets.ts](src/presets.ts) | Search, favorites, sortable curve previews and the seven starting configurations |
-| [src/Explore.tsx](src/Explore.tsx) and [src/tokenFeed.ts](src/tokenFeed.ts) | Public token discovery, quote updates, watchlist and provider validation |
+| [src/Explore.tsx](src/Explore.tsx) and [src/tokenFeed.ts](src/tokenFeed.ts) | Customora launches, market data and watchlist |
 | [src/Home.tsx](src/Home.tsx) | Launchpad comparison and interactive curve tutorial |
 | [src/Orbit.tsx](src/Orbit.tsx) and [art](art) | Animated orbit, contour art and optional Blender source for the token |
 | [src/model.ts](src/model.ts) | Supply math, creator caps, Raydium limits and integer plan amounts |
 | [src/chain](src/chain) | SDK parameters, checks and unsigned transaction assembly |
 | [src/vanity.ts](src/vanity.ts) | Cancellable Web Crypto mint signer search |
+| [src/launchRegistry.ts](src/launchRegistry.ts) and [server/launches.ts](server/launches.ts) | Registry validation and server-side matching of finalized pool transactions |
 | [server/pinata.ts](server/pinata.ts) | Server-only public IPFS upload helper for Pinata v3 |
 | [tests](tests) | Scaling, limits, SDK comparison, mock RPC and Pinata tests |
 
@@ -120,7 +127,7 @@ Use `npm run check -- path/to/plan.json` for a local SDK calculation. The comman
 
 ### RPC and uploads
 
-Explore calls public market APIs directly. It needs no Pinata credentials, private Solana RPC endpoint or database. The studio prepares unsigned instructions. A real launch flow will need a reliable Solana RPC connection for current accounts, simulation, submission and confirmation. Keep any credentialed RPC URL in a server secret and expose only the operations the app needs through a rate-limited backend. Pinata handles public logo and metadata uploads separately.
+Explore reads the same-origin registry without credentials. With an empty registry, it makes no third-party market requests. The studio prepares unsigned instructions. A real launch flow will need a reliable Solana RPC connection for current accounts, simulation, submission and confirmation. Keep any credentialed RPC URL in a server secret and expose only the operations the app needs through a rate-limited backend. Pinata handles public logo and metadata uploads separately.
 
 ### Before testing with funds
 
