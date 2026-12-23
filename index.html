@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Customora · Image gallery</title>
+<link rel="icon" href="04-brand/customora.svg">
+<style>
+:root{color-scheme:dark;--orange:#ff914f;--line:#2b2a36;--muted:#aaa9bf;--panel:#14141e;font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;background:#0c0c14;color:#f6f5fa}
+*{box-sizing:border-box}body,h1,h2,p{margin:0}body:has(dialog[open]){overflow:hidden}button,a{font:inherit;color:inherit;cursor:pointer;text-decoration:none}button{background:none;border:0;padding:0}a:hover,button:hover{color:var(--orange)}:focus-visible{outline:2px solid var(--orange);outline-offset:3px}
+main{width:min(94%,1350px);margin:auto;padding-bottom:6rem}
+header,.mark,nav,.card footer,.controls,.bar{display:flex;align-items:center;gap:.75rem;flex-wrap:wrap}header,.card footer,.bar{justify-content:space-between}
+header{padding:1.3rem 0;border-bottom:1px solid var(--line)}.mark{font-size:1.4rem;font-weight:680;letter-spacing:-.045em;gap:.6rem}.mark img{height:32px;width:32px}header>a{color:var(--muted);font-size:.9rem}
+.intro{position:relative;isolation:isolate;overflow:hidden;padding:2.5rem 0 2rem}.intro:after{content:"";background:url(04-brand/orbit-field.svg) right center/cover no-repeat;position:absolute;inset:0 0 0 15%;z-index:-1;opacity:.6}
+h1{letter-spacing:-.055em;font-size:clamp(2.2rem,4vw,3.8rem);font-weight:620;line-height:1.2}h1 span{color:var(--orange)}
+.intro p,#description,.bar small{color:var(--muted)}.intro p{margin-top:.55rem}#description{margin:1.1rem 0 1.6rem;font-size:.93rem}
+nav{gap:.5rem}nav button,.controls button,#save,.close{padding:9px 14px;border-radius:9px;background:#1a1a27;border:1px solid var(--line);font-weight:550;font-size:.92rem}
+nav button span{font-size:.85em;opacity:.7;margin-left:.5em}nav button[aria-pressed=true]{color:var(--orange);background:#281c1b;border-color:#663f2c}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,345px),1fr));gap:1.15rem}
+.card{min-width:0;display:flex;flex-direction:column;overflow:hidden;text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:14px;transition:background .16s,border-color .16s}
+.card:hover{background:#1b1923;border-color:#815035}.card .pic{width:100%;aspect-ratio:1.55;background:#0b0b13;position:relative;overflow:hidden}
+.pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:top}
+.card footer{padding:1rem;width:100%;font-size:1rem;letter-spacing:-.02em;font-weight:550;flex:1}.card small,.bar small{font-size:.75rem;letter-spacing:.03em;font-weight:500;color:var(--muted)}
+#grid[data-mode="1"]{grid-template-columns:repeat(auto-fill,minmax(min(100%,235px),1fr))}
+#grid[data-mode="1"] .pic{aspect-ratio: .54}#grid[data-mode="1"] .pic img{object-position:top}
+#grid[data-mode="0"] .pic img[src*="01-home"],#grid[data-mode="2"] .pic img,#grid[data-mode="4"] .pic img,#grid[data-mode="0"] .pic img[src*="presets"],#grid[data-mode="0"] .pic img[src*="favorites"],#grid[data-mode="0"] .pic img[src*="works"]{object-fit:contain;object-position:center}
+#grid[data-mode="3"] .pic img,#grid[data-mode="5"] .pic img{object-fit:contain;object-position:center;padding:5%}.pic:has([src*="wordmark-dark"]),#stage:has([src*="wordmark-dark"]){background:#efeff2}
+dialog{color:inherit;background:var(--panel);padding:0;border:1px solid var(--line);border-radius:16px;width:96vw;height:96dvh;max-width:none;max-height:none}
+dialog[open]{display:grid;grid-template-rows:auto 1fr auto}dialog::backdrop{background:#060609dc}
+.bar{padding:1rem}.bar>div{min-width:0}h2{font-weight:600;font-size:1rem;letter-spacing:-.015em}
+#stage{background:#090910;overflow:auto;position:relative;display:flex;align-items:stretch}#stage img{object-fit:contain;display:block;width:100%;height:100%;cursor:zoom-in}
+#stage.zoom img{height:auto;width:max(100%,var(--full));max-width:none;flex:none;align-self:flex-start;cursor:zoom-out}
+#save{background:var(--orange);color:#190d05;border-color:transparent;font-weight:650}#save:hover{background:#ffa772}
+@media(max-width:680px){main{width:92%}.intro{padding:1.8rem 0}.intro:after{opacity:.25}.bar{padding:.75rem;gap:.5rem}.bar:first-child{flex-wrap:nowrap}nav button,.controls button,#save,.close{font-size:.85rem;padding:.55rem .7rem}.controls{gap:.35rem}#grid[data-mode="1"]{grid-template-columns:repeat(2,minmax(0,1fr));gap:.6rem}.card footer{padding:.8rem;font-size:.95rem}.bar small{display:block}header{padding:1rem 0}.mark{font-size:1.24rem}}
+@media(max-width:460px){.controls{flex:auto;justify-content:space-between}#save{width:100%;text-align:center}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<header><div class="mark"><img src="04-brand/customora.svg" alt="">Customora</div><a href="https://customora.fun" target="_blank" rel="noopener">Visit website</a></header>
+<div class="intro"><h1>Image gallery<span>.</span></h1><p>65 images · Desktop, mobile and brand artwork</p></div>
+<nav aria-label="Categories"></nav>
+<p id="description" aria-live="polite"></p>
+<div id="grid"></div>
+<noscript>Open the six image folders directly or use the links in README.md.</noscript>
+</main>
+<dialog aria-labelledby="label">
+<div class="bar"><div aria-live="polite"><small id="counter"></small><h2 id="label"></h2></div><button class="close" autofocus>Close</button></div>
+<div id="stage"><img alt="" id="preview"></div>
+<div class="bar"><div class="controls"><button id="prev">Previous</button><button id="next">Next</button><button id="fit">Actual size</button></div><a id="save" download>Save image</a></div>
+</dialog>
+<script>
+'use strict'
+const groups=[{"name":"Desktop","desc":"Captured on customora.fun at 1440 CSS pixels wide. Ember is a draft. The live feed was empty at capture.","dir":"01-desktop","items":[{"path":"01-desktop/01-home.png","title":"Full homepage","format":"PNG"},{"path":"01-desktop/02-overview.png","title":"Homepage overview","format":"PNG"},{"path":"01-desktop/03-venue-presets.png","title":"Meteora and Raydium presets","format":"PNG"},{"path":"01-desktop/04-compare.png","title":"Launchpad comparison","format":"PNG"},{"path":"01-desktop/05-how-it-works.png","title":"Supply and curve playground","format":"PNG"},{"path":"01-desktop/06-favorites.png","title":"Saved favorites","format":"PNG"},{"path":"01-desktop/07-demo-player.png","title":"Launch walkthrough player","format":"PNG"},{"path":"01-desktop/08-launch-guide.png","title":"Launch guide","format":"PNG"},{"path":"01-desktop/09-studio.png","title":"Launchpad defaults","format":"PNG"},{"path":"01-desktop/10-meteora-100.png","title":"Meteora · 100 tokens","format":"PNG"},{"path":"01-desktop/11-custom-curve-and-vesting.png","title":"Custom curve and vesting","format":"PNG"},{"path":"01-desktop/12-raydium-gradual-unlock.png","title":"Raydium · Gradual unlock","format":"PNG"},{"path":"01-desktop/13-price-curve.png","title":"Token price at migration","format":"PNG"},{"path":"01-desktop/14-review-meteora.png","title":"Meteora · Launch review","format":"PNG"},{"path":"01-desktop/15-drafts.png","title":"Saved draft","format":"PNG"},{"path":"01-desktop/16-raydium-standard.png","title":"Raydium · Standard","format":"PNG"},{"path":"01-desktop/17-review-raydium.png","title":"Raydium · Launch review","format":"PNG"},{"path":"01-desktop/18-explore.png","title":"Explore · Live feed","format":"PNG"},{"path":"01-desktop/19-explore-guide.png","title":"Explore · Listing rules","format":"PNG"}]},{"name":"Mobile","desc":"Captured on customora.fun at 390 CSS pixels wide. Taller views show the full page or review controls.","dir":"02-mobile","items":[{"path":"02-mobile/01-home.png","title":"Full homepage","format":"PNG"},{"path":"02-mobile/02-overview.png","title":"Homepage overview","format":"PNG"},{"path":"02-mobile/03-venue-presets.png","title":"Meteora and Raydium presets","format":"PNG"},{"path":"02-mobile/04-compare.png","title":"Launchpad comparison","format":"PNG"},{"path":"02-mobile/05-how-it-works.png","title":"Supply and curve playground","format":"PNG"},{"path":"02-mobile/06-favorites.png","title":"Saved favorites","format":"PNG"},{"path":"02-mobile/07-demo-player.png","title":"Launch walkthrough player","format":"PNG"},{"path":"02-mobile/08-launch-guide.png","title":"Launch guide","format":"PNG"},{"path":"02-mobile/09-studio.png","title":"Launchpad defaults","format":"PNG"},{"path":"02-mobile/10-meteora-100.png","title":"Meteora · 100 tokens","format":"PNG"},{"path":"02-mobile/11-custom-curve-and-vesting.png","title":"Custom curve and vesting","format":"PNG"},{"path":"02-mobile/12-raydium-gradual-unlock.png","title":"Raydium · Gradual unlock","format":"PNG"},{"path":"02-mobile/13-price-curve.png","title":"Token price at migration","format":"PNG"},{"path":"02-mobile/14-review-meteora.png","title":"Meteora · Launch review","format":"PNG"},{"path":"02-mobile/15-drafts.png","title":"Saved draft","format":"PNG"},{"path":"02-mobile/16-raydium-standard.png","title":"Raydium · Standard","format":"PNG"},{"path":"02-mobile/17-review-raydium.png","title":"Raydium · Launch review","format":"PNG"},{"path":"02-mobile/18-explore.png","title":"Explore · Live feed","format":"PNG"},{"path":"02-mobile/19-explore-guide.png","title":"Explore · Listing rules","format":"PNG"}]},{"name":"Simulations","desc":"Example listings, wallet approvals and receipts use test data. No mainnet transactions were sent. Do not use these addresses or prices.","dir":"03-demo-only","items":[{"path":"03-demo-only/explore-01-example-list.png","title":"Explore · Sample listings","format":"PNG"},{"path":"03-demo-only/explore-02-token-detail.png","title":"Explore · Token details","format":"PNG"},{"path":"03-demo-only/explore-03-watchlist.png","title":"Explore · Watchlist","format":"PNG"},{"path":"03-demo-only/meteora-01-upload-consent.png","title":"Meteora · Upload consent","format":"PNG"},{"path":"03-demo-only/meteora-02-setup.png","title":"Meteora · Setup approval","format":"PNG"},{"path":"03-demo-only/meteora-03-transaction-review.png","title":"Meteora · Launch approval","format":"PNG"},{"path":"03-demo-only/meteora-04-confirmation.png","title":"Meteora · Confirmation","format":"PNG"},{"path":"03-demo-only/raydium-03-transaction-review.png","title":"Raydium · Launch approval","format":"PNG"},{"path":"03-demo-only/raydium-04-confirmation.png","title":"Raydium · Confirmation","format":"PNG"}]},{"name":"Brand","desc":"The Customora logo, transparent wordmarks, coin artwork and background. Choose a wordmark for the background you plan to use.","dir":"04-brand","items":[{"path":"04-brand/customora-coin.png","title":"3D coin · Original","format":"PNG"},{"path":"04-brand/customora-logo.png","title":"Logo · Transparent PNG","format":"PNG"},{"path":"04-brand/customora-token.webp","title":"3D coin · Web","format":"WEBP"},{"path":"04-brand/customora-wordmark-dark.png","title":"Wordmark for light backgrounds","format":"PNG"},{"path":"04-brand/customora-wordmark-light.png","title":"Wordmark for dark backgrounds","format":"PNG"},{"path":"04-brand/customora.svg","title":"Logo · Vector","format":"SVG"},{"path":"04-brand/orbit-field.svg","title":"Orbit background","format":"SVG"}]},{"name":"Walkthrough","desc":"The original walkthrough shows an earlier version of the launchpad. Ember is the sample token used in the demo.","dir":"05-film","items":[{"path":"05-film/allocation.jpg","title":"Supply allocation","format":"JPG"},{"path":"05-film/curve.jpg","title":"Bonding curve","format":"JPG"},{"path":"05-film/ember.png","title":"Ember token · PNG","format":"PNG"},{"path":"05-film/ember.svg","title":"Ember token · Vector","format":"SVG"},{"path":"05-film/meteora.jpg","title":"Meteora DBC","format":"JPG"},{"path":"05-film/migration.jpg","title":"Migration target","format":"JPG"},{"path":"05-film/poster.jpg","title":"Video poster","format":"JPG"},{"path":"05-film/raydium.jpg","title":"Raydium LaunchLab","format":"JPG"},{"path":"05-film/supply.jpg","title":"Token supply","format":"JPG"}]},{"name":"Integrations","desc":"The Meteora and Raydium marks belong to their respective owners.","dir":"06-integrations","items":[{"path":"06-integrations/meteora.svg","title":"Meteora DBC","format":"SVG"},{"path":"06-integrations/raydium.png","title":"Raydium LaunchLab","format":"PNG"}]}]
+const get=s=>document.querySelector(s)
+const nav=get('nav'), grid=get('#grid'), win=get('dialog'), stage=get('#stage'), preview=get('#preview')
+let group=groups[0],index=0
+function select(i) {
+ group=groups[i]
+ Array.from(nav.children).forEach((b,n)=>b.setAttribute('aria-pressed',String(n===i)))
+ get('#description').textContent=group.desc
+ grid.dataset.mode=i
+ grid.replaceChildren(...group.items.map((item,j)=>{
+  const card=document.createElement('button')
+  card.className='card'
+  card.innerHTML='<div class="pic"><img alt="" loading="lazy" src="'+item.path+'"></div><footer>'+item.title+'<small>'+item.format+'</small></footer>'
+  card.onclick=()=>{show(j);win.showModal()}
+  return card
+ }))
+}
+function zoom(active) {
+ stage.classList.toggle('zoom',active)
+ get('#fit').textContent=active?'Fit image':'Actual size'
+ stage.scrollTo(0,0)
+}
+function show(j) {
+ index=(j+group.items.length)%group.items.length
+ const item=group.items[index]
+ const counter=group.name+' · '+(index+1)+' / '+group.items.length+' · '+item.format
+ get('#counter').textContent=counter
+ get('#label').textContent=item.title
+ get('#save').href=item.path
+ get('#save').download=item.path.split('/').pop()
+ preview.onload=()=>{
+   stage.style.setProperty('--full',preview.naturalWidth+'px')
+   if(item.format!=='SVG')get('#counter').textContent=counter+' · '+preview.naturalWidth+' × '+preview.naturalHeight
+ }
+ preview.src=item.path
+ preview.alt=item.title
+ zoom(false)
+}
+groups.forEach((g,i)=>{
+ const b=document.createElement('button')
+ b.innerHTML=g.name+' <span>'+g.items.length+'</span>'
+ b.onclick=()=>select(i)
+ nav.append(b)
+})
+select(0)
+get('#prev').onclick=()=>show(index-1)
+get('#next').onclick=()=>show(index+1)
+get('.close').onclick=()=>win.close()
+get('#fit').onclick=preview.onclick=()=>zoom(!stage.classList.contains('zoom'))
+win.onkeydown=e=>{
+ if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
+   e.preventDefault()
+   show(index+(e.key==='ArrowLeft'?-1:1))
+ }
+}
+</script>
+</body>
+</html>
