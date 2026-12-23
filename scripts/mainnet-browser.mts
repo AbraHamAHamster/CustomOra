@@ -79,12 +79,20 @@ try {
       },
       { pub, address: bs58.encode(Uint8Array.from(pub)) },
     )
+    let refusedId = ''
     await page.route('**/*', async (r) => {
       const req = r.request()
       if (!req.url().startsWith(url)) return r.abort()
       if (!req.url().startsWith(url + 'api/public/customora')) return r.continue()
       const body = req.postDataJSON() ?? {}
       const action = body.action || new URL(req.url()).searchParams.get('action')
+      // A transient refusal before a reservation must not strand recovery keys.
+      if (action === 'begin' && !refusedId) {
+        refusedId = body.intent.id
+        return r.fulfill({ status: 503, json: { unstarted: true, error: 'RPC temporarily unavailable.' } })
+      }
+      if (action === 'check' && body.id === refusedId)
+        return r.fulfill({ status: 400, json: { error: 'No pending launch found.' } })
       const response = async () => {
         switch (action) {
           case 'status':
@@ -125,6 +133,11 @@ try {
       await button('Review launch').click()
       await button('Connect to launch').click()
       await button('Local Test').click()
+      await dialog.getByRole('checkbox').check()
+      await button('Authorize public upload').click()
+      await dialog.getByText('RPC temporarily unavailable.').waitFor()
+      assert.equal(sent.size, 0)
+      assert.equal(await dialog.getByRole('checkbox').isChecked(), false)
       await dialog.getByRole('checkbox').check()
       await button('Authorize public upload').click()
       if (split) {
