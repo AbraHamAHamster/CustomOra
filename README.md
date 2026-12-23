@@ -1,6 +1,6 @@
 # Customora
 
-[Open Customora](https://customora.fun) · [Launchpad](https://customora.fun/launchpad) · [Explore](https://customora.fun/explore)
+[Open Customora](https://customora.fun) · [Launchpad](https://customora.fun/launchpad) · [Explore](https://customora.fun/explore) · [Image gallery](https://github.com/AbraHamAHamster/CustomOra/tree/image-pack) · [Download all 65 images](https://github.com/AbraHamAHamster/CustomOra/archive/refs/heads/image-pack.zip)
 
 Design and launch Solana tokens on **Meteora DBC** or **Raydium LaunchLab**. Preview the curve, compare supply and vesting choices, and export a plan for free. The hosted launchpad supports wallet-approved mainnet transactions. A standalone build without a backend runs in simulation mode.
 
@@ -8,23 +8,26 @@ Design and launch Solana tokens on **Meteora DBC** or **Raydium LaunchLab**. Pre
 
 [Explore tokens](#explore-tokens) · [Watch the 1:46 walkthrough](#watch-the-demo) · [Run locally](#run-locally) · [Compare 100 tokens with 1B](#why-supply-scales)
 
-![Customora dashboard with seven launch presets and an interactive Meteora example](docs/home.png)
+![Four Meteora DBC presets beside four Raydium LaunchLab presets on the Customora homepage](docs/home.png)
 
 ## Choose a starting point
 
-Home (`/`) shows seven simulated launches. Each mini chart traces the modeled price from the first sale to migration, scaled to fit its row. Use **Compare** to see which launchpad supports your setup.
+The [homepage](https://customora.fun) groups eight presets by launchpad. Meteora DBC appears on the left and Raydium LaunchLab on the right. On phones the groups stack. Each group starts with its standard launch and shows where liquidity goes after migration. Use **Compare** to check platform limits and vesting options.
+
+The charts show the modeled price from the first sale to migration. Each chart has its own scale. The allocation percentages below each preset refer to total supply.
 
 | Preset | Launchpad | Supply | Migration target | Sale / pool / vested |
 | --- | --- | ---: | ---: | ---: |
 | Standard | Meteora | 1B | 80 SOL | 80% / 20% / 0% |
-| Gentle rise | Raydium | 100M | 60 SOL | 65% / 35% / 0% |
 | 100 tokens | Meteora | 100 | 80 SOL | 80% / 20% / 0% |
 | Low float | Meteora | 1M | 100 SOL | 48% / 12% / 40% |
-| Steep rise | Raydium | 1B | 150 SOL | 85% / 15% / 0% |
 | Two-stage curve | Meteora | 10M | 120 SOL | 80% / 20% / 0% |
 | LaunchLab standard | Raydium | 1B | 80 SOL | 80% / 20% / 0% |
+| Gentle rise | Raydium | 100M | 60 SOL | 65% / 35% / 0% |
+| Gradual unlock | Raydium | 100M | 100 SOL | 39% / 21% / 40% |
+| Steep rise | Raydium | 1B | 150 SOL | 85% / 15% / 0% |
 
-- Press **/** to search by preset, platform, supply or curve. Sort by a column heading or the sort menu on mobile. Stars save favorites in this browser.
+- Press **/** to search by preset, platform, supply or curve. Use **Sort** to order each group by supply, migration target, sale, pool or vested share. Stars save favorites in this browser.
 - Choose **Customize** to open the preset in Launchpad. This keeps your token details, creator buy and mint suffix preference. Applying a preset replaces the launch settings and clears any transfer hook. Review the buy limit again after changing the curve.
 - Under **How it works**, switch between **100** and **1B**. Watch the price per token change, then select **FDV** to compare the valuations at the same point on the curve.
 
@@ -123,7 +126,7 @@ For a constant-product range, let `s` be percentage points sold. With virtual re
 
 | File | Purpose |
 | --- | --- |
-| [src/Discover.tsx](src/Discover.tsx) and [src/presets.ts](src/presets.ts) | Search, favorites, sortable curve previews and the seven starting configurations |
+| [src/Discover.tsx](src/Discover.tsx) and [src/presets.ts](src/presets.ts) | Search, favorites, sorting and eight presets grouped by launchpad |
 | [src/Explore.tsx](src/Explore.tsx) and [src/tokenFeed.ts](src/tokenFeed.ts) | Customora launches, market data and watchlist |
 | [src/Home.tsx](src/Home.tsx) | Launchpad comparison and interactive curve tutorial |
 | [src/Orbit.tsx](src/Orbit.tsx) and [art](art) | Animated orbit, contour art and optional Blender source for the token |
