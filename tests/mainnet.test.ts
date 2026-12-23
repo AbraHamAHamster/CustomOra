@@ -185,7 +185,23 @@ test('wrong network and insufficient funds are rejected before profile creation'
   rpc.getGenesisHash = async () => 'devnet'
   await assert.rejects(engine.begin(intent, signature), /mainnet/)
   rpc.getGenesisHash = original
-  rpc.getMultipleAccountsInfo = async () => [null, null, null]
+  let reads = 0
+  rpc.getBalance = async () => {
+    reads++
+    return 0
+  }
   await assert.rejects(engine.begin(intent, signature), /Fund your/)
+  assert.equal(reads, 1)
   assert.equal(jobs.size, 0)
+})
+
+test('an allocated mint or Meteora configuration prevents publishing a profile', async () => {
+  for (const allocated of ['mint', 'config'] as const) {
+    const { engine, rpc, jobs } = launchFixture()
+    const { intent, signature } = await input('meteora', '')
+    rpc.getBalance = async (key) =>
+      key.toString() === intent.creator ? 1e9 : key.toString() === intent[allocated] ? 1 : 0
+    await assert.rejects(engine.begin(intent, signature), /already exists/)
+    assert.equal(jobs.size, 0)
+  }
 })

@@ -29,7 +29,12 @@ export async function callLaunch<T>(
     signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(55000)]) : AbortSignal.timeout(55000),
   })
   const result = await response.json()
-  if (response.status === 400 && result.error) throw new LaunchRefusal(result.error)
+  if (
+    (response.status === 400 ||
+      (action === 'begin' && response.status === 503 && result.unstarted === true)) &&
+    result.error
+  )
+    throw new LaunchRefusal(result.error)
   if (!response.ok) throw Error(result.error || 'The launch service is unavailable.')
   return result
 }

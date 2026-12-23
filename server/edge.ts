@@ -42,7 +42,7 @@ export function createHandler(env: Environment, wait: Background) {
   const base = env.get('SUPABASE_URL') || '',
     key = env.get('SUPABASE_SERVICE_ROLE_KEY') || ''
   const store = cloudStore(base, key)
-  const endpoint = env.get('SOLANA_RPC_URL') || 'https://api.mainnet-beta.solana.com'
+  const endpoint = env.get('SOLANA_RPC_URL') || 'https://api.mainnet.solana.com'
   const pinata = env.get('PINATA_JWT') || ''
   const storage = pinata ? 'pinata' : 'cloud'
   const trialUri = (mint: string) => (pinata ? 'ipfs://' + 'b'.repeat(59) : profileUrl(mint))
@@ -129,7 +129,17 @@ export function createHandler(env: Environment, wait: Background) {
       if (!engine || !enabled) return respond({ error: 'Mainnet launches are offline.' }, 503)
       switch (data?.action) {
         case 'begin':
-          return respond(await engine.begin(data.intent, data.signature))
+          try {
+            return respond(await engine.begin(data.intent, data.signature))
+          } catch (e) {
+            // RPC reads in begin all precede the database reservation and publication.
+            if (e instanceof RpcUnavailable)
+              return respond(
+                { error: e.message + ' No upload or payment was started.', unstarted: true },
+                503,
+              )
+            throw e
+          }
         case 'quote':
           return respond(await engine.quote(data.id))
         case 'submit': {

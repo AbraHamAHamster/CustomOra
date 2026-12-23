@@ -49,7 +49,11 @@ export function launchFixture() {
     lastValidBlockHeight: 200,
   })
   rpc.getBlockHeight = async () => 100
-  rpc.getBalance = async () => 2e9
+  let creator = ''
+  rpc.getBalance = async (address) => {
+    creator ||= address.toBase58()
+    return address.toBase58() === creator ? 2e9 : 0
+  }
   rpc.getFeeForMessage = async () => ({ context, value: 10000 })
   rpc.simulateTransaction = async () => ({
     context,

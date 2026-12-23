@@ -122,21 +122,17 @@ export class LaunchEngine {
     check(i.storage === this.storage, 'Upload provider changed. Review the new provider.')
     const { creator, mint, config, d, id } = i
     await this.mainnet()
-    const [wallet, mintInfo, configInfo] = await this.rpc
-      .getMultipleAccountsInfo(
-        [creator, mint, ...(config ? [config] : [])].map((k) => new PublicKey(k)),
-        'confirmed',
-      )
-      .catch((e) => {
-        throw e instanceof RpcUnavailable
-          ? e
-          : new RpcUnavailable('Solana could not read the launch accounts. Try again.')
-      })
-    check(!mintInfo && !configInfo, 'Mint or config already exists. Check your previous launch.')
+    // We only need lamport balances here. Never download arbitrary account data
+    // on a creator-supplied address. An empty wallet stops after one balance read.
+    const balance = async (address: string) => this.rpc.getBalance(new PublicKey(address), 'confirmed')
+    const funds = await balance(creator)
     check(
-      wallet && BigInt(wallet.lamports) > parseSol(d.buy)!,
+      Number.isSafeInteger(funds) && BigInt(funds) > parseSol(d.buy)!,
       'Fund your Solana wallet for fees, rent and the optional buy.',
     )
+    for (const id of config ? [mint, config] : [mint]) {
+      check((await balance(id)) === 0, 'Mint or config already exists. Check your previous launch.')
+    }
     const spec: Spec = { creator, mint, config, d }
     const accounts = d.protocol === 'raydium' ? await rayAccounts(this.rpc) : []
     // Check the chosen configuration, quote and packet sizes before pinning any files.

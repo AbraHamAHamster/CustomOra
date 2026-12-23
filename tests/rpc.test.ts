@@ -17,14 +17,14 @@ function fakeRpc(respond: (host: string, method: string) => unknown, dedicated?:
 test('public RPC fallback checks mainnet before sending any account request', async () => {
   const { connection, calls } = fakeRpc((host, method) => {
     if (method === 'getGenesisHash') return mainnetGenesis
-    if (host === 'api.mainnet-beta.solana.com') return new Response('overloaded', { status: 429 })
+    if (host === 'api.mainnet.solana.com') return new Response('overloaded', { status: 429 })
     return 104
   })
   await connection.getGenesisHash()
   assert.equal(await connection.getBlockHeight(), 104)
   assert.deepEqual(calls, [
-    'api.mainnet-beta.solana.com getGenesisHash',
-    'api.mainnet-beta.solana.com getBlockHeight',
+    'api.mainnet.solana.com getGenesisHash',
+    'api.mainnet.solana.com getBlockHeight',
     'solana-rpc.publicnode.com getGenesisHash',
     'solana-rpc.publicnode.com getBlockHeight',
   ])
@@ -55,7 +55,7 @@ test('a lost send response is not broadcast a second time', async () => {
   await connection.getGenesisHash()
   await assert.rejects(connection.sendRawTransaction(Buffer.from('offline placeholder')), /unavailable/)
   assert.deepEqual(calls, [
-    'api.mainnet-beta.solana.com getGenesisHash',
-    'api.mainnet-beta.solana.com sendTransaction',
+    'api.mainnet.solana.com getGenesisHash',
+    'api.mainnet.solana.com sendTransaction',
   ])
 })
