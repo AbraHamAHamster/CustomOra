@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import {
   ArrowDown,
+  ArrowRight,
   ArrowUp,
   ArrowUpDown,
   ArrowUpRight,
@@ -17,18 +18,12 @@ import {
   X,
 } from 'lucide-react'
 import { Dialog } from './Dialogs'
-import { Solana } from './art'
-import {
-  fetchListing,
-  interval,
-  validMint,
-  venues,
-  watchLimit,
-  type Listing,
-  type Token,
-} from './tokenFeed'
+import { Orbit } from './Orbit'
+import type { Navigate } from './Home'
+import { validMint } from './launchRegistry'
+import { fetchListing, interval, venues, watchLimit, type Listing, type Token } from './tokenFeed'
 
-const watchKey = 'customora.watch.v1'
+const watchKey = 'customora.launch-watch.v1'
 function readWatch(): string[] {
   try {
     const raw: unknown = JSON.parse(localStorage.getItem(watchKey) ?? '[]')
@@ -38,16 +33,12 @@ function readWatch(): string[] {
   }
 }
 
-function useFeed(watch: string[]) {
+function useFeed() {
   const [listing, setListing] = useState<Listing>()
   const [paused, setPaused] = useState(false)
   const [busy, setBusy] = useState(true)
   const [error, setError] = useState(false)
   const [attempt, retry] = useState(0)
-  const watchRef = useRef(watch)
-  useEffect(() => {
-    watchRef.current = watch
-  }, [watch])
   useEffect(() => {
     let timer: number
     let current: AbortController | undefined
@@ -62,12 +53,15 @@ function useFeed(watch: string[]) {
       current = controller
       setBusy(true)
       try {
-        const data = await fetchListing(watchRef.current, controller.signal)
+        const data = await fetchListing(controller.signal)
         if (controller.signal.aborted) return
         setListing(data)
         setError(false)
       } catch {
-        if (!controller.signal.aborted) setError(true)
+        if (!controller.signal.aborted) {
+          setListing(undefined)
+          setError(true)
+        }
       } finally {
         if (!controller.signal.aborted) {
           setBusy(false)
@@ -154,10 +148,10 @@ function Avatar({ token }: { token: Token }) {
   )
 }
 function Venue({ label }: { label: string }) {
-  const icon = label === venues.meteora ? '/meteora.svg' : label === venues.raydium ? '/raydium.png' : null
+  const icon = label === venues.meteora ? '/meteora.svg' : '/raydium.png'
   return (
     <span className="token-venue">
-      {icon ? <img src={icon} alt="" /> : <Solana />}
+      <img src={icon} alt="" />
       {label}
     </span>
   )
@@ -278,25 +272,30 @@ function Details({
               {amount(t.buys)} / {amount(t.sells)}
             </dd>
           </div>
-          {t.created && (
-            <div>
-              <dt>Mint created</dt>
-              <dd>{new Date(t.created).toLocaleString()}</dd>
-            </div>
-          )}
-          {t.firstPool && (
-            <div>
-              <dt>Pool created</dt>
-              <dd>{new Date(t.firstPool).toLocaleString()}</dd>
-            </div>
-          )}
+          <div>
+            <dt>Launched</dt>
+            <dd>{new Date(t.launchedAt).toLocaleString()}</dd>
+          </div>
+          <div>
+            <dt>Launch transaction</dt>
+            <dd>
+              <a
+                className="launch-tx"
+                href={'https://solscan.io/tx/' + t.signature}
+                target="_blank"
+                rel="noreferrer"
+              >
+                View on Solscan <ArrowUpRight size={14} />
+              </a>
+            </dd>
+          </div>
           <div>
             <dt>Snapshot</dt>
             <dd>{new Date(updated).toLocaleTimeString()}</dd>
           </div>
           <div>
-            <dt>Listed by</dt>
-            <dd>{t.origin}</dd>
+            <dt>Launched via</dt>
+            <dd>Customora</dd>
           </div>
         </dl>
         <p className="token-warning">
@@ -319,7 +318,7 @@ function Details({
 
 const tabs = ['All tokens', 'Meteora', 'Raydium', 'Watchlist'] as const
 const sorts = {
-  firstPool: 'Pool age',
+  launchedAt: 'Age',
   price: 'Price',
   change: '5m change',
   fdv: 'FDV',
@@ -327,16 +326,27 @@ const sorts = {
 } as const
 type Sort = keyof typeof sorts
 const sortKeys = Object.keys(sorts) as Sort[]
-export function Explore({ notice }: { notice: (text: string) => void }) {
-  const [watch, setWatch] = useState(readWatch)
-  const { listing, paused, error, busy, toggle, refresh } = useFeed(watch)
+export function Explore({ notice, go }: { notice: (text: string) => void; go: Navigate }) {
+  const [savedIds, setWatch] = useState(readWatch)
+  const { listing, paused, error, busy, toggle, refresh } = useFeed()
+  const live = listing?.rows ?? []
+  const watch = savedIds.filter((id) => live.some((t) => t.mint === id))
   const [now, clock] = useState(Date.now)
   const [query, search] = useState('')
   const [tab, setTab] = useState<(typeof tabs)[number]>('All tokens')
-  const [sort, setSort] = useState<Sort>('firstPool')
+  const [sort, setSort] = useState<Sort>('launchedAt')
   const [desc, reverse] = useState(true)
   const [count, show] = useState(20)
   const [selected, inspect] = useState<{ token: Token; updated: number }>()
+  useEffect(() => {
+    if (
+      selected &&
+      !listing?.rows.some(
+        (row) => row.mint === selected.token.mint && row.signature === selected.token.signature,
+      )
+    )
+      inspect(undefined)
+  }, [selected, listing])
   const view = (token: Token) => listing && inspect({ token, updated: listing.updated })
   const [info, explain] = useState(false)
   const field = useRef<HTMLInputElement>(null)
@@ -347,8 +357,9 @@ export function Explore({ notice }: { notice: (text: string) => void }) {
         return
       if (e.target instanceof HTMLElement && e.target.closest('input,select,textarea,[contenteditable]'))
         return
+      if (!field.current) return
       e.preventDefault()
-      field.current?.focus()
+      field.current.focus()
     }
     window.addEventListener('keydown', focus)
     return () => {
@@ -370,13 +381,12 @@ export function Explore({ notice }: { notice: (text: string) => void }) {
       notice('Storage unavailable. The watchlist will reset when you leave.')
     }
   }
-  const live = listing?.rows ?? []
   const watching = tab === 'Watchlist'
   const exact = query.trim()
   const isAddress = validMint(exact)
   const term = exact.toLowerCase()
   const matches = live.filter((t) => {
-    if (watching ? !watch.includes(t.mint) : t.watchOnly) return false
+    if (watching && !watch.includes(t.mint)) return false
     if (tab === 'Meteora' && t.platform !== venues.meteora) return false
     if (tab === 'Raydium' && t.platform !== venues.raydium) return false
     return isAddress
@@ -389,13 +399,6 @@ export function Explore({ notice }: { notice: (text: string) => void }) {
     if (x == null || y == null) return x == null ? (y == null ? 0 : 1) : -1
     return desc ? y - x : x - y
   })
-  const unavailable = watching
-    ? watch.filter(
-        (id) =>
-          !live.some((t) => t.mint === id) && (isAddress ? id === exact : id.toLowerCase().includes(term)),
-      )
-    : []
-  const hasResults = tokens.length + unavailable.length > 0
   const stale = error || !!(listing && now - listing.updated > 60000 && !paused)
   const updated = listing
     ? new Date(listing.updated).toLocaleTimeString([], {
@@ -414,7 +417,9 @@ export function Explore({ notice }: { notice: (text: string) => void }) {
         ? 'Connecting'
         : listing.missing.length
           ? 'Partial'
-          : 'Live'
+          : live.length
+            ? 'Live'
+            : 'Up to date'
   return (
     <main className="explore">
       <div className="shell home-shell">
@@ -424,19 +429,19 @@ export function Explore({ notice }: { notice: (text: string) => void }) {
               Explore tokens<span>.</span>
             </h1>
             <p>
-              New Solana launches and active Meteora pools.
+              Only tokens launched through Customora.
               <button onClick={() => explain(true)} aria-label="About the token feed">
                 <Info size={16} />
               </button>
             </p>
           </div>
           <div className="feed-controls">
-            <span className={'feed-mode ' + (state === 'Live' ? 'online' : '')}>
+            <span className={'feed-mode ' + (state === 'Live' || state === 'Up to date' ? 'online' : '')}>
               <i />
               {state}
             </span>
             <span className="sync-time">
-              {updated ? 'Updated ' + updated : busy ? 'Fetching listings' : 'No updates yet'}
+              {updated ? 'Checked ' + updated : busy ? 'Fetching listings' : 'No updates yet'}
             </span>
             <button
               className="feed-button"
@@ -458,94 +463,94 @@ export function Explore({ notice }: { notice: (text: string) => void }) {
             </button>
           </div>
         </div>
-        <div className="preset-bar">
-          <div className="preset-tabs" role="group" aria-label="Token filters">
-            {tabs.map((label) => (
-              <button
-                key={label}
-                aria-pressed={label === tab}
-                onClick={() => {
-                  setTab(label)
-                  show(20)
-                }}
-              >
-                {label === 'Watchlist' ? (
-                  <Star size={15} />
-                ) : label === 'Meteora' ? (
-                  <img src="/meteora.svg" alt="" />
-                ) : label === 'Raydium' ? (
-                  <img src="/raydium.png" alt="" />
-                ) : null}
-                {label}
-                {label === 'Watchlist' && watch.length > 0 && (
-                  <span aria-hidden="true">{watch.length}</span>
-                )}
-              </button>
-            ))}
-          </div>
-          <div className="preset-controls">
-            <div className="preset-search">
-              <Search size={16} />
-              <input
-                placeholder="Name, symbol or mint"
-                aria-label="Search tokens"
-                aria-keyshortcuts="/"
-                autoComplete="off"
-                ref={field}
-                value={query}
-                onChange={(e) => {
-                  search(e.target.value)
-                  show(20)
-                }}
-                onKeyDown={(e) => {
-                  if (e.key === 'Escape') search('')
-                }}
-              />
-              {query ? (
+        {live.length > 0 && (
+          <div className="preset-bar">
+            <div className="preset-tabs" role="group" aria-label="Token filters">
+              {tabs.map((label) => (
                 <button
-                  aria-label="Clear token search"
+                  key={label}
+                  aria-pressed={label === tab}
                   onClick={() => {
-                    search('')
-                    field.current?.focus()
+                    setTab(label)
+                    show(20)
                   }}
                 >
-                  <X size={16} />
+                  {label === 'Watchlist' ? (
+                    <Star size={15} />
+                  ) : label === 'Meteora' ? (
+                    <img src="/meteora.svg" alt="" />
+                  ) : label === 'Raydium' ? (
+                    <img src="/raydium.png" alt="" />
+                  ) : null}
+                  {label}
+                  {label === 'Watchlist' && watch.length > 0 && (
+                    <span aria-hidden="true">{watch.length}</span>
+                  )}
                 </button>
-              ) : (
-                <kbd>/</kbd>
-              )}
+              ))}
             </div>
-            <label className="mobile-sort">
-              <ArrowUpDown size={16} />
-              <select
-                aria-label="Sort tokens"
-                value={sort + Number(desc)}
-                onChange={(e) => {
-                  setSort(e.target.value.slice(0, -1) as Sort)
-                  reverse(e.target.value.endsWith('1'))
-                }}
-              >
-                {sortKeys.flatMap((k) =>
-                  [true, false].map((d) => (
-                    <option key={k + Number(d)} value={k + Number(d)}>
-                      {k === 'firstPool'
-                        ? d
-                          ? 'Newest first'
-                          : 'Oldest first'
-                        : sorts[k] + (d ? ' ↓' : ' ↑')}
-                    </option>
-                  )),
+            <div className="preset-controls">
+              <div className="preset-search">
+                <Search size={16} />
+                <input
+                  placeholder="Name, symbol or mint"
+                  aria-label="Search tokens"
+                  aria-keyshortcuts="/"
+                  autoComplete="off"
+                  ref={field}
+                  value={query}
+                  onChange={(e) => {
+                    search(e.target.value)
+                    show(20)
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Escape') search('')
+                  }}
+                />
+                {query ? (
+                  <button
+                    aria-label="Clear token search"
+                    onClick={() => {
+                      search('')
+                      field.current?.focus()
+                    }}
+                  >
+                    <X size={16} />
+                  </button>
+                ) : (
+                  <kbd>/</kbd>
                 )}
-              </select>
-            </label>
+              </div>
+              <label className="mobile-sort">
+                <ArrowUpDown size={16} />
+                <select
+                  aria-label="Sort tokens"
+                  value={sort + Number(desc)}
+                  onChange={(e) => {
+                    setSort(e.target.value.slice(0, -1) as Sort)
+                    reverse(e.target.value.endsWith('1'))
+                  }}
+                >
+                  {sortKeys.flatMap((k) =>
+                    [true, false].map((d) => (
+                      <option key={k + Number(d)} value={k + Number(d)}>
+                        {k === 'launchedAt'
+                          ? d
+                            ? 'Newest first'
+                            : 'Oldest first'
+                          : sorts[k] + (d ? ' ↓' : ' ↑')}
+                      </option>
+                    )),
+                  )}
+                </select>
+              </label>
+            </div>
           </div>
-        </div>
+        )}
         {error ? (
           <div className="feed-note" role="status">
             <CircleAlert size={16} />
-            {listing
-              ? 'Refresh failed. Showing the last successful update.'
-              : 'Couldn’t load the public feeds.'}
+            Couldn’t load Customora launches.
             <button onClick={refresh} disabled={busy}>
               Retry
             </button>
@@ -558,136 +563,127 @@ export function Explore({ notice }: { notice: (text: string) => void }) {
         ) : null}
         {busy && !listing ? (
           <div className="scan-loading" role="status">
-            Loading Solana tokens…
+            Checking Customora launches…
             {Array.from({ length: 6 }, (_, i) => (
               <div key={i} />
             ))}
           </div>
-        ) : hasResults ? (
+        ) : listing && !live.length ? (
+          <section className="launch-empty" aria-labelledby="no-launches">
+            <Orbit />
+            <h2 id="no-launches">No Customora launches yet</h2>
+            <p>The launchpad is in simulation mode. Your drafts and previews stay private.</p>
+            <a href="/launchpad" className="primary" onClick={go}>
+              Open launchpad <ArrowRight size={16} />
+            </a>
+          </section>
+        ) : tokens.length ? (
           <>
-            {tokens.length > 0 && (
-              <table className="token-table" aria-label="Solana tokens">
-                <thead>
-                  <tr>
-                    <th scope="col">Token</th>
-                    <th scope="col">Launchpad</th>
-                    {sortKeys.map((k) => {
-                      const active = k === sort
-                      const descending = k === 'firstPool' ? !desc : desc
-                      const Icon = active ? (descending ? ArrowDown : ArrowUp) : ArrowUpDown
-                      return (
-                        <th
-                          key={k}
-                          scope="col"
-                          aria-sort={!active ? 'none' : descending ? 'descending' : 'ascending'}
-                        >
-                          <button
-                            aria-label={sorts[k]}
-                            onClick={() => {
-                              setSort(k)
-                              reverse(!active || !desc)
-                            }}
-                          >
-                            {k === 'change' ? (
-                              <>
-                                5m<span className="change-word">change</span>
-                              </>
-                            ) : (
-                              sorts[k]
-                            )}
-                            <Icon size={13} />
-                          </button>
-                        </th>
-                      )
-                    })}
-                    <th scope="col">Buys / sells · 5m</th>
-                    <th aria-label="Details" />
-                  </tr>
-                </thead>
-                <tbody>
-                  {tokens.slice(0, count).map((t) => {
-                    const saved = watch.includes(t.mint)
+            <table className="token-table" aria-label="Customora launches">
+              <thead>
+                <tr>
+                  <th scope="col">Token</th>
+                  <th scope="col">Launchpad</th>
+                  {sortKeys.map((k) => {
+                    const active = k === sort
+                    const descending = k === 'launchedAt' ? !desc : desc
+                    const Icon = active ? (descending ? ArrowDown : ArrowUp) : ArrowUpDown
                     return (
-                      <tr key={t.mint}>
-                        <th scope="row">
-                          <div className="feed-name">
-                            <button
-                              className="star"
-                              aria-label={'Watch ' + t.symbol}
-                              aria-pressed={saved}
-                              onClick={() => favorite(t.mint)}
-                            >
-                              <Star size={17} fill={saved ? 'currentColor' : 'none'} />
-                            </button>
-                            <Avatar token={t} />
-                            <div className="token-identity">
-                              <div>
-                                <button
-                                  onClick={() => view(t)}
-                                  aria-label={'View ' + t.symbol + ' ' + shortMint(t.mint)}
-                                >
-                                  <bdi>{t.symbol}</bdi>
-                                </button>
-                                {t.flagged && (
-                                  <span title="Flagged by Jupiter" aria-label="Flagged by Jupiter">
-                                    <CircleAlert size={14} />
-                                  </span>
-                                )}
-                                <CopyMint mint={t.mint} />
-                              </div>
-                              <small title={t.name + ' · ' + t.mint}>
-                                <code>{shortMint(t.mint)}</code>
-                                {t.name.toLowerCase() !== t.symbol.toLowerCase() && <bdi>{t.name}</bdi>}
-                              </small>
-                            </div>
-                          </div>
-                        </th>
-                        <td>
-                          <Venue label={t.platform} />
-                        </td>
-                        <td title={t.firstPool ? new Date(t.firstPool).toLocaleString() : undefined}>
-                          {age(t.firstPool, now)}
-                        </td>
-                        <td data-label="Price">{price(t.price)}</td>
-                        <td data-label="5m">
-                          <Change value={t.change} />
-                        </td>
-                        <td data-label="FDV">{money(t.fdv)}</td>
-                        <td data-label="Liquidity">{money(t.liquidity)}</td>
-                        <td>
-                          <Trades token={t} />
-                        </td>
-                        <td>
-                          <button
-                            className="view-mint"
-                            aria-label={'Details for ' + t.mint}
-                            onClick={() => view(t)}
-                          >
-                            <ChevronRight size={16} />
-                          </button>
-                        </td>
-                      </tr>
+                      <th
+                        key={k}
+                        scope="col"
+                        aria-sort={!active ? 'none' : descending ? 'descending' : 'ascending'}
+                      >
+                        <button
+                          aria-label={sorts[k]}
+                          onClick={() => {
+                            setSort(k)
+                            reverse(!active || !desc)
+                          }}
+                        >
+                          {k === 'change' ? (
+                            <>
+                              5m<span className="change-word">change</span>
+                            </>
+                          ) : (
+                            sorts[k]
+                          )}
+                          <Icon size={13} />
+                        </button>
+                      </th>
                     )
                   })}
-                </tbody>
-              </table>
-            )}
-            {unavailable.map((mint) => (
-              <div className="absent-token" key={mint}>
-                <button
-                  aria-label={'Unwatch ' + mint}
-                  className="star"
-                  aria-pressed="true"
-                  onClick={() => favorite(mint)}
-                >
-                  <Star fill="currentColor" size={16} />
-                </button>
-                <a href={'https://solscan.io/token/' + mint} rel="noreferrer" target="_blank">
-                  {shortMint(mint)} <ArrowUpRight size={13} />
-                </a>
-                <span>No current data</span>
-              </div>
-            ))}
+                  <th scope="col">Buys / sells · 5m</th>
+                  <th aria-label="Details" />
+                </tr>
+              </thead>
+              <tbody>
+                {tokens.slice(0, count).map((t) => {
+                  const saved = watch.includes(t.mint)
+                  return (
+                    <tr key={t.mint}>
+                      <th scope="row">
+                        <div className="feed-name">
+                          <button
+                            className="star"
+                            aria-label={'Watch ' + t.symbol}
+                            aria-pressed={saved}
+                            onClick={() => favorite(t.mint)}
+                          >
+                            <Star size={17} fill={saved ? 'currentColor' : 'none'} />
+                          </button>
+                          <Avatar token={t} />
+                          <div className="token-identity">
+                            <div>
+                              <button
+                                onClick={() => view(t)}
+                                aria-label={'View ' + t.symbol + ' ' + shortMint(t.mint)}
+                              >
+                                <bdi>{t.symbol}</bdi>
+                              </button>
+                              {t.flagged && (
+                                <span title="Flagged by Jupiter" aria-label="Flagged by Jupiter">
+                                  <CircleAlert size={14} />
+                                </span>
+                              )}
+                              <CopyMint mint={t.mint} />
+                            </div>
+                            <small title={t.name + ' · ' + t.mint}>
+                              <code>{shortMint(t.mint)}</code>
+                              {t.name.toLowerCase() !== t.symbol.toLowerCase() && <bdi>{t.name}</bdi>}
+                            </small>
+                          </div>
+                        </div>
+                      </th>
+                      <td>
+                        <Venue label={t.platform} />
+                      </td>
+                      <td title={t.launchedAt ? new Date(t.launchedAt).toLocaleString() : undefined}>
+                        {age(t.launchedAt, now)}
+                      </td>
+                      <td data-label="Price">{price(t.price)}</td>
+                      <td data-label="5m">
+                        <Change value={t.change} />
+                      </td>
+                      <td data-label="FDV">{money(t.fdv)}</td>
+                      <td data-label="Liquidity">{money(t.liquidity)}</td>
+                      <td>
+                        <Trades token={t} />
+                      </td>
+                      <td>
+                        <button
+                          className="view-mint"
+                          aria-label={'Details for ' + t.mint}
+                          onClick={() => view(t)}
+                        >
+                          <ChevronRight size={16} />
+                        </button>
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
             {tokens.length > count && (
               <button className="load-more" onClick={() => show(count + 20)}>
                 Show {Math.min(20, tokens.length - count)} more
@@ -713,12 +709,12 @@ export function Explore({ notice }: { notice: (text: string) => void }) {
                 search('')
               }}
             >
-              Show all tokens
+              Show all launches
             </button>
           </div>
         ) : null}
         <footer className="feed-footer">
-          <span>Unverified tokens · Market data may be delayed</span>
+          <span>{live.length ? 'Market data may be delayed' : 'Meteora DBC · Raydium LaunchLab'}</span>
           <button onClick={() => explain(true)}>
             Data sources <Info size={14} />
           </button>
@@ -737,26 +733,24 @@ export function Explore({ notice }: { notice: (text: string) => void }) {
         <Dialog title="About the feed" close={() => explain(false)}>
           <div className="guide">
             <p>
-              Explore checks public Solana data about every 20 seconds while this tab is visible. It shows
-              a selection of listings across Solana. Customora simulations and drafts never appear here.
+              Only tokens launched through Customora on Meteora DBC or Raydium LaunchLab appear here.
+              Drafts, simulations and launches made elsewhere are excluded.
             </p>
-            <h3>Where the listings come from</h3>
+            <h3>How listings work</h3>
             <p>
-              Jupiter lists tokens with a recent first pool. Raydium lists new LaunchLab mints.
-              GeckoTerminal adds Meteora DBC pools ranked by 24-hour trading volume. Pool age may differ
-              from the mint creation date.
+              Explore checks Customora’s launch records about every 20 seconds while the page is visible.
+              Open any listing to check its mint and finalized launch transaction on Solscan. A listing
+              does not guarantee the token is safe.
             </p>
-            <h3>What the numbers mean</h3>
+            <h3>Market data</h3>
             <p>
-              Prices, liquidity and fully diluted valuations (FDV) are in USD. The green and red bars
-              compare the number of buys and sells over five minutes. A dash means data is unavailable.
-              Jupiter supplies token metrics where available, with pool data from GeckoTerminal as a
-              fallback.
+              Jupiter provides USD prices, liquidity, fully diluted value (FDV) and five-minute trading
+              activity for listed mints. A dash means a number is unavailable.
             </p>
             <h3>Watchlist</h3>
             <p>
-              Up to {watchLimit} addresses are saved in this browser and sent to Jupiter for quotes. Search
-              only covers the current list. Listings are unverified and may be misleading.
+              Star up to {watchLimit} Customora launches in this browser. Your watchlist only includes
+              mints that are still listed.
             </p>
           </div>
         </Dialog>

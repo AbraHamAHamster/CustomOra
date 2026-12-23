@@ -1,113 +1,122 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import bs58 from 'bs58'
-import { mergeTokens, parseJupiter, parseMeteora, parseRaydium, validMint, venues } from '../src/tokenFeed'
+import { readFileSync } from 'node:fs'
+import { parseRegistry, validMint, validSignature } from '../src/launchRegistry'
+import { applyQuotes, venues } from '../src/tokenFeed'
 
-const address = (byte: number) => bs58.encode(new Uint8Array(32).fill(byte))
-const mint = address(1)
-const date = '2025-04-17T10:15:45Z'
-const ts = Date.parse(date)
+const address = (byte: number, length = 32) => bs58.encode(new Uint8Array(length).fill(byte))
+const entry = {
+  protocol: 'meteora',
+  mint: address(1),
+  signature: address(1, 64),
+  status: 'finalized',
+  launchedAt: Date.parse('2025-04-17T10:15:45Z'),
+  name: 'Pearl',
+  symbol: 'PEARL',
+  supply: 100,
+}
+const registry = { version: 1, source: 'customora', network: 'mainnet-beta', launches: [entry] }
 
-test('accepts only 32-byte addresses and rejects unusable feed responses', () => {
-  assert.ok(validMint(mint))
-  for (const value of [null, '', '1'.repeat(33), 'l'.repeat(44), mint + '/', mint + '\n', mint.slice(1)])
-    assert.equal(validMint(value), false)
-  assert.deepEqual(parseJupiter([]), [])
-  assert.throws(() => parseJupiter({ error: true }))
-  assert.throws(() => parseJupiter([{ id: 'bad' }]))
-  assert.throws(() => parseRaydium({ success: false, data: { rows: [] } }))
-  assert.throws(() => parseMeteora({ data: [{ relationships: {} }] }))
+test('the published launch list has a valid Customora registry envelope', () => {
+  const file = JSON.parse(
+    readFileSync(new URL('../public/customora-launches.json', import.meta.url), 'utf8'),
+  )
+  assert.equal(parseRegistry(file).length, file.launches.length)
 })
-
-test('normalizes token metadata and treats missing metrics separately from zero', () => {
-  const icon = 'https://static.datapi.jup.ag/token-icons/' + '1'.repeat(64) + '.webp'
-  const [t, other] = parseJupiter([
+test('rejects external feeds, pending or fake launch entries and invalid network data', () => {
+  assert.ok(validMint(entry.mint))
+  assert.ok(validSignature(entry.signature))
+  for (const id of [
     null,
+    '',
+    entry.signature,
+    entry.mint + '/',
+    entry.mint.slice(1),
+    '1'.repeat(33),
+    'l'.repeat(44),
+  ])
+    assert.equal(validMint(id), false)
+  for (const data of [
+    null,
+    [],
+    { data: { rows: [entry] } },
+    { ...registry, source: 'jupiter' },
+    { ...registry, network: 'devnet' },
+    { ...registry, version: 2 },
+  ])
+    assert.throws(() => parseRegistry(data))
+  for (const changes of [
+    { signature: entry.mint },
+    { protocol: 'pump.fun' },
+    { status: 'pending' },
+    { status: 'failed' },
+    { status: 'simulated' },
+    { mint: 'fakeora' },
+    { launchedAt: 0 },
+    { supply: 0 },
+    { symbol: 'BAD!' },
+    { name: ' ' },
+  ]) {
+    assert.throws(() => parseRegistry({ ...registry, launches: [{ ...entry, ...changes }] }))
+  }
+  assert.throws(() =>
+    parseRegistry({ ...registry, launches: [entry, { ...entry, signature: address(2, 64) }] }),
+  )
+  assert.throws(() => parseRegistry({ ...registry, launches: [entry, { ...entry, mint: address(2) }] }))
+})
+test('launches sort by finalization time, independently of market listings', () => {
+  const other = {
+    ...entry,
+    protocol: 'raydium',
+    launchedAt: entry.launchedAt + 1000,
+    mint: address(2),
+    signature: address(2, 64),
+  }
+  const launches = parseRegistry({ ...registry, launches: [entry, other] })
+  const rows = applyQuotes(launches, [])
+  assert.deepEqual(
+    rows.map((t) => t.platform),
+    [venues.raydium, venues.meteora],
+  )
+  assert.equal(rows[0].price, undefined)
+  assert.equal(rows[0].supply, 100)
+})
+test('extra quote matches, lookalike names and vanity endings cannot add or relabel tokens', () => {
+  const vanity = address(9).slice(0, -3) + 'ora'
+  assert.ok(validMint(vanity))
+  const fake = { id: vanity, symbol: entry.symbol, name: entry.name, launchpad: 'met-dbc', usdPrice: 500 }
+  const quotes = [
+    fake,
     {
-      id: mint,
-      name: '  Pearl   \u202eMint ',
-      symbol: 'P'.repeat(40),
+      ...fake,
+      id: entry.mint,
+      name: 'Impostor',
+      symbol: 'Fake',
+      launchpad: 'pump.fun',
+      totalSupply: 1e9,
       usdPrice: 0,
       liquidity: '-2',
       fdv: '',
       holderCount: 0,
-      launchpad: 'met-dbc',
-      firstPool: { createdAt: date },
-      createdAt: 'invalid',
       stats5m: { priceChange: '-1.25', numBuys: '0' },
-      icon,
+      icon: 'https://example.org/icon.webp',
       audit: { isSus: true },
     },
-    { id: address(2), launchpad: 'Meteora DBC', icon: icon + '.untrusted.example', usdPrice: 'Infinity' },
-  ])
-  assert.equal(t.name, 'Pearl Mint')
-  assert.equal(t.symbol.length, 20)
-  assert.equal(t.platform, venues.meteora)
-  assert.equal(t.icon, icon)
-  assert.equal(t.flagged, true)
-  assert.equal(t.created, undefined)
-  assert.equal(t.firstPool, ts)
+  ]
+  assert.deepEqual(applyQuotes([], quotes), [])
+  const rows = applyQuotes(parseRegistry(registry), quotes)
+  assert.equal(rows.length, 1)
+  const row = rows[0]
+  assert.equal(row.name, entry.name)
+  assert.equal(row.symbol, entry.symbol)
+  assert.equal(row.supply, 100)
+  assert.equal(row.platform, venues.meteora)
+  assert.equal(row.signature, entry.signature)
+  assert.equal(row.icon, undefined)
+  assert.equal(row.flagged, true)
   assert.deepEqual(
-    [t.price, t.change, t.holders, t.buys, t.sells, t.fdv, t.liquidity],
+    [row.price, row.change, row.holders, row.buys, row.sells, row.fdv, row.liquidity],
     [0, -1.25, 0, 0, undefined, undefined, undefined],
   )
-  assert.equal(other.icon, undefined)
-  assert.equal(other.price, undefined)
-  assert.equal(other.platform, 'Other')
-})
-
-test('matches the DBC base token by address and preserves pool metrics when a quote is incomplete', () => {
-  const pool = {
-    relationships: {
-      dex: { data: { id: 'meteora-dbc' } },
-      base_token: { data: { id: 'solana_' + mint } },
-    },
-    attributes: {
-      pool_created_at: date,
-      base_token_price_usd: '0.012',
-      reserve_in_usd: '420',
-      fdv_usd: '1200',
-      price_change_percentage: { m5: '1.5' },
-      transactions: { m5: { buys: 3, sells: 0 } },
-    },
-  }
-  const [row] = parseMeteora({
-    data: [pool],
-    included: [
-      { attributes: { address: address(2), symbol: 'SOL' } },
-      { attributes: { address: mint, symbol: 'PEARL', name: 'Pearl' } },
-    ],
-  })
-  assert.equal(row.symbol, 'PEARL')
-  const [quote] = parseJupiter([{ id: mint, usdPrice: '0.015', liquidity: 0 }])
-  const [result] = mergeTokens([row], [quote], [])
-  assert.equal(result.platform, venues.meteora)
-  assert.equal(result.origin, 'GeckoTerminal')
-  assert.equal(result.firstPool, ts)
-  assert.deepEqual(
-    [result.price, result.liquidity, result.fdv, result.change, result.buys, result.sells],
-    [0.015, 0, 1200, 1.5, 3, 0],
-  )
-})
-
-test('deduplicates by mint, retains LaunchLab identity and keeps watched quotes out of discovery', () => {
-  const [row] = parseRaydium({
-    success: true,
-    data: { rows: [{ mint, createAt: ts, supply: '100', symbol: 'DUSK' }] },
-  })
-  const quotes = parseJupiter(
-    [mint, address(2), address(3)].map((id) => ({ id, symbol: 'DUSK', usdPrice: 1.25 })),
-  )
-  const tokens = mergeTokens([row, quotes[0]], quotes, [address(2)])
-  assert.equal(tokens.length, 2)
-  assert.deepEqual(
-    tokens.map((t) => t.mint),
-    [mint, address(2)],
-  )
-  assert.equal(tokens[0].platform, venues.raydium)
-  assert.equal(tokens[0].supply, 100)
-  assert.equal(tokens[0].price, 1.25)
-  assert.equal(tokens[0].firstPool, ts)
-  assert.equal(tokens[0].watchOnly, false)
-  assert.equal(tokens[1].watchOnly, true)
 })

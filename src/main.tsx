@@ -240,7 +240,7 @@ function App() {
         </div>
       </header>
       {page === '/explore' ? (
-        <Explore notice={notice} />
+        <Explore notice={notice} go={go} />
       ) : !studio ? (
         <Home
           go={go}
