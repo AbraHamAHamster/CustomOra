@@ -111,3 +111,81 @@ test('Cloud metadata includes only intended fields and a fresh server-encoded PN
   const out = await build(intent.d, new Uint8Array(262144))
   assert.equal(out.uri, profileUrl(intent.mint))
 })
+
+async function preparedLaunch() {
+  const fixture = launchFixture()
+  const { intent, signature, signers } = await input('meteora', '')
+  const { id } = intent
+  await fixture.engine.begin(intent, signature)
+  const quote = await fixture.engine.quote(id)
+  const tx = Transaction.populate(Message.from(Buffer.from(quote.message, 'base64')))
+  tx.sign(...signers)
+  return { ...fixture, id, quote, wire: tx.serialize().toString('base64') }
+}
+
+test('a dropped RPC reply after acceptance never causes a duplicate launch', async () => {
+  const { engine, rpc, sent, receipts, id, wire } = await preparedLaunch()
+  const accept = rpc.sendRawTransaction
+  let attempts = 0
+  rpc.sendRawTransaction = async (bytes) => {
+    attempts++
+    await accept(bytes)
+    throw Error('connection lost')
+  }
+  const concurrent = await Promise.allSettled([engine.submit(id, wire), engine.submit(id, wire)])
+  assert.equal(concurrent.filter((item) => item.status === 'fulfilled').length, 1)
+  assert.equal(attempts, 1)
+  assert.equal(sent.size, 1)
+  await assert.rejects(engine.quote(id), /status/)
+  assert.equal((await engine.status(id)).phase, 'done')
+  assert.equal((await engine.status(id)).phase, 'done')
+  assert.equal(receipts.length, 1)
+})
+
+test('an unobserved send stays pending through expiry, then needs a new quote', async () => {
+  const { engine, rpc, receipts, id, wire, quote } = await preparedLaunch()
+  rpc.sendRawTransaction = async () => {
+    throw Error('timeout')
+  }
+  await engine.submit(id, wire)
+  rpc.getBlockHeight = async () => quote.validUntil + 1
+  assert.equal((await engine.status(id)).phase, 'pending')
+  rpc.getBlockHeight = async () => quote.validUntil + 33
+  const next = await engine.status(id)
+  assert.equal(next.phase, 'ready')
+  assert.match(next.error!, /expired/)
+  await assert.rejects(engine.submit(id, wire), /current/)
+  assert.equal(receipts.length, 0)
+})
+
+test('failed on-chain execution cannot appear in Explore', async () => {
+  const { engine, rpc, receipts, id, wire } = await preparedLaunch()
+  await engine.submit(id, wire)
+  rpc.getSignatureStatuses = async () => ({
+    context: { slot: 1 },
+    value: [
+      {
+        slot: 1,
+        confirmations: null,
+        confirmationStatus: 'finalized',
+        err: { InstructionError: [0, 'InvalidArgument'] },
+      },
+    ],
+  })
+  const state = await engine.status(id)
+  assert.equal(state.phase, 'ready')
+  assert.match(state.error!, /failed on chain/)
+  assert.equal(receipts.length, 0)
+})
+
+test('wrong network and insufficient funds are rejected before profile creation', async () => {
+  const { engine, rpc, jobs } = launchFixture()
+  const { intent, signature } = await input('meteora', '')
+  const original = rpc.getGenesisHash
+  rpc.getGenesisHash = async () => 'devnet'
+  await assert.rejects(engine.begin(intent, signature), /mainnet/)
+  rpc.getGenesisHash = original
+  rpc.getMultipleAccountsInfo = async () => [null, null, null]
+  await assert.rejects(engine.begin(intent, signature), /Fund your/)
+  assert.equal(jobs.size, 0)
+})

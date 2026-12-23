@@ -1,0 +1,2 @@
+# The checked-in bundle includes template literals with intentional whitespace.
+supabase/functions/customora/runtime.js linguist-generated=true -diff
