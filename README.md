@@ -1,6 +1,6 @@
 # Customora image gallery
 
-[Download all 65 images as a ZIP](https://github.com/AbraHamAHamster/CustomOra/archive/refs/heads/image-pack.zip) · [Open Customora](https://customora.fun) · [View source code](https://github.com/AbraHamAHamster/CustomOra/tree/main)
+[Download all 69 images as a ZIP](https://github.com/AbraHamAHamster/CustomOra/archive/refs/heads/image-pack.zip) · [Open Customora](https://customora.fun) · [View source code](https://github.com/AbraHamAHamster/CustomOra/tree/main)
 
 Extract the archive and open **index.html** to browse offline. Select an image to enlarge it. Use the arrow keys to browse and Escape to close.
 
@@ -8,7 +8,7 @@ Extract the archive and open **index.html** to browse offline. Select an image t
 
 ## Website screenshots
 
-Captured on customora.fun at 1440 CSS pixels wide. Ember is a draft. The live feed was empty at capture. Captured on customora.fun at 390 CSS pixels wide. Taller views show the full page or review controls.
+These screenshots show customora.fun at desktop (1440 px) and phone (390 px) widths. Ember uses simulated prices and trades. Explore was waiting for its first finalized launch when these images were captured.
 
 | View | Desktop | Mobile |
 | --- | --- | --- |
@@ -31,6 +31,8 @@ Captured on customora.fun at 1440 CSS pixels wide. Ember is a draft. The live fe
 | Raydium · Launch review | [Desktop](01-desktop/17-review-raydium.png) | [Mobile](02-mobile/17-review-raydium.png) |
 | Explore · Live feed | [Desktop](01-desktop/18-explore.png) | [Mobile](02-mobile/18-explore.png) |
 | Explore · Listing rules | [Desktop](01-desktop/19-explore-guide.png) | [Mobile](02-mobile/19-explore-guide.png) |
+| Token page · Ember demo | [Desktop](01-desktop/20-market-demo.png) | [Mobile](02-mobile/20-market-demo.png) |
+| Bonding curve · Ember demo | [Desktop](01-desktop/21-market-curve.png) | [Mobile](02-mobile/21-market-curve.png) |
 
 ## Simulations
 
