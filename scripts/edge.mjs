@@ -8,7 +8,7 @@ await build({
   target: 'es2022',
   inject: ['scripts/shims.js'],
   define: { global: 'globalThis', 'process.env.NODE_ENV': '"production"' },
-  outfile: 'supabase/functions/customora/runtime.js',
+  outfile: process.argv[2] || 'supabase/functions/customora/runtime.js',
   minify: true,
   legalComments: 'eof',
 })
