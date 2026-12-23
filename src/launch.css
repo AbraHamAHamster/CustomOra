@@ -1,0 +1,78 @@
+.launch-flow h3 {
+  font-size: 22px;
+  overflow-wrap: anywhere;
+  letter-spacing: -0.045em;
+}
+.launch-network,
+.launch-consent,
+.resume-launch {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.launch-network {
+  font-weight: 600;
+  font-size: 12px;
+  color: var(--accent);
+}
+.launch-network span {
+  width: 7px;
+  height: 7px;
+  background: currentColor;
+  border-radius: 50%;
+}
+.launch-flow .launch-consent {
+  font-size: 13px;
+  line-height: 1.6;
+  background: #1e1d29;
+  border-radius: 12px;
+  padding: 14px;
+  align-items: flex-start;
+  cursor: pointer;
+  color: var(--light);
+}
+.launch-consent input {
+  width: 18px;
+  height: 18px;
+  appearance: auto;
+  flex-shrink: 0;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+.launch-mint {
+  color: var(--muted);
+  font-size: 12px;
+}
+.launch-mint code {
+  display: block;
+  overflow-wrap: anywhere;
+  margin-top: 7px;
+  user-select: all;
+  color: var(--text);
+}
+.launch-flow .details strong {
+  max-width: 55%;
+  overflow-wrap: anywhere;
+  text-align: right;
+}
+.launch-flow .alert {
+  overflow-wrap: anywhere;
+}
+.launch-flow .forget-launch {
+  color: var(--muted);
+}
+.launch-flow .primary {
+  justify-content: center;
+}
+.resume-launch {
+  color: var(--accent);
+  border: 1px solid #60351f;
+  background: #241910;
+  border-radius: 12px;
+  min-height: 44px;
+  width: 100%;
+  margin-bottom: 14px;
+}
+.resume-launch:hover {
+  border-color: var(--accent);
+}

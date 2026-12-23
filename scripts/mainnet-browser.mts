@@ -1,0 +1,168 @@
+// Offline end-to-end test. Every launch request ends in a local in-memory ledger.
+// The browser can only visit the ephemeral loopback server. No funded keys.
+import { generateKeyPairSync, sign } from 'node:crypto'
+import assert from 'node:assert/strict'
+import { chromium } from 'playwright'
+import { createServer } from 'vite'
+import bs58 from 'bs58'
+import { launchFixture } from '../tests/launchFixture'
+
+process.env.VITE_CUSTOMORA_API = 'same-origin'
+const vite = await createServer({ server: { host: '127.0.0.1', port: 0, hmr: false }, logLevel: 'error' })
+await vite.listen()
+const url = vite.resolvedUrls!.local[0]
+const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH })
+try {
+  for (const route of ['meteora', 'raydium']) {
+    const split = route === 'meteora'
+    const { engine, sent, receipts } = launchFixture()
+    const { publicKey, privateKey } = generateKeyPairSync('ed25519')
+    const pub = Array.from(publicKey.export({ type: 'spki', format: 'der' }).subarray(-32))
+    const page = await browser.newPage({
+      viewport: split ? { width: 390, height: 844 } : { width: 1366, height: 850 },
+      serviceWorkers: 'block',
+    })
+    page.setDefaultTimeout(8000)
+    const errors: string[] = []
+    page.on('pageerror', (e) => errors.push(String(e.stack).slice(0, 300)))
+    await page.exposeFunction('testSign', (bytes: number[]) =>
+      Array.from(sign(null, Buffer.from(bytes), privateKey)),
+    )
+    await page.addInitScript(
+      ({ address, pub }) => {
+        const chains = ['solana:mainnet']
+        const account = {
+          address,
+          publicKey: Uint8Array.from(pub),
+          chains,
+          features: ['solana:signMessage', 'solana:signTransaction'],
+        }
+        const wallet = {
+          name: 'Local Test',
+          chains,
+          accounts: [account],
+          icon: 'data:image/svg+xml;base64,PHN2Zy8+',
+          version: '1.0.0',
+          features: {
+            'standard:connect': {
+              version: '1.0.0',
+              async connect() {
+                return { accounts: [account] }
+              },
+            },
+            'solana:signMessage': {
+              version: '1.0.0',
+              async signMessage({ message }: { message: Uint8Array }) {
+                return [
+                  { signature: Uint8Array.from(await (window as any).testSign(Array.from(message))) },
+                ]
+              },
+            },
+            'solana:signTransaction': {
+              version: '1.0.0',
+              async signTransaction({ transaction }: { transaction: Uint8Array }) {
+                const signedTransaction = transaction.slice()
+                signedTransaction.set(
+                  Uint8Array.from(
+                    await (window as any).testSign(Array.from(transaction.slice(1 + transaction[0] * 64))),
+                  ),
+                  1,
+                )
+                return [{ signedTransaction }]
+              },
+            },
+          },
+        }
+        window.addEventListener('wallet-standard:app-ready', (e) =>
+          (e as CustomEvent).detail.register(wallet),
+        )
+      },
+      { pub, address: bs58.encode(Uint8Array.from(pub)) },
+    )
+    await page.route('**/*', async (r) => {
+      const req = r.request()
+      if (!req.url().startsWith(url)) return r.abort()
+      if (!req.url().startsWith(url + 'api/public/customora')) return r.continue()
+      const body = req.postDataJSON() ?? {}
+      const action = body.action || new URL(req.url()).searchParams.get('action')
+      const response = async () => {
+        switch (action) {
+          case 'status':
+            return { enabled: true, storage: 'cloud' }
+          case 'list':
+            return { version: 1, source: 'customora', network: 'mainnet-beta', launches: receipts }
+          case 'begin':
+            return engine.begin(body.intent, body.signature)
+          case 'quote':
+            return engine.quote(body.id)
+          case 'submit':
+            return engine.submit(body.id, body.wire)
+          case 'check':
+            return engine.status(body.id)
+          default:
+            throw Error('Unexpected request')
+        }
+      }
+      try {
+        await r.fulfill({ json: await response() })
+      } catch (e) {
+        errors.push(String(e))
+        await r.fulfill({ status: 400, json: { error: String(e) } })
+      }
+    })
+    const button = (name: string) => page.getByRole('button', { name, exact: true })
+    const field = (name: string) => page.getByLabel(name, { exact: true })
+    const dialog = page.getByRole('dialog')
+    try {
+      await page.goto(url + 'launchpad?platform=' + route)
+      if (split) await button('100').click()
+      await field('Token name').fill('Orbit')
+      await field('Symbol').fill('ORB')
+      await field('Creator buy').fill('0.1')
+      await page.locator('input[type=file]').setInputFiles('public/customora-token.webp')
+      await button('Advanced settings').click()
+      await field('Vanity address ending').click()
+      await button('Review launch').click()
+      await button('Connect to launch').click()
+      await button('Local Test').click()
+      await dialog.getByRole('checkbox').check()
+      await button('Authorize public upload').click()
+      if (split) {
+        await button('Simulate transaction').click()
+        await button('Approve and send setup').click()
+        await dialog.getByText('Waiting for Solana finalization.', { exact: false }).waitFor()
+        await button('Check status').click()
+        await dialog.getByText('Confirmed setup').waitFor()
+        assert.equal(receipts.length, 0)
+        await page.reload()
+        await button('Connect wallet').click()
+        await button('Local Test').click()
+        await button('Resume pending launch').click()
+        await dialog.getByText('Confirmed setup').waitFor()
+      }
+      await button('Simulate transaction').click()
+      await button('Approve and launch').waitFor()
+      if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + '/' + route + '.png' })
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+      await button('Approve and launch').click()
+      await dialog.getByText('Waiting for Solana finalization.', { exact: false }).waitFor()
+      await button('Check status').click()
+      await dialog.getByText('Launch finalized and added to Explore.').waitFor()
+      assert.equal(sent.size, split ? 2 : 1)
+      assert.equal(receipts.length, 1)
+      assert.equal(receipts[0].supply, split ? 100 : 1e9)
+      await dialog.getByRole('link', { name: 'Explore tokens' }).click()
+      await page.getByText('ORB', { exact: true }).first().waitFor()
+      assert.deepEqual(errors, [])
+      console.log(route, sent.size, 'wallet approvals, one verified Explore listing')
+    } catch (e) {
+      console.error(errors, (await page.locator('body').innerText()).slice(-1050))
+      throw e
+    } finally {
+      await page.close()
+    }
+  }
+} finally {
+  await browser.close()
+  await vite.close()
+}

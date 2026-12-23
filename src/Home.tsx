@@ -287,12 +287,14 @@ function Walkthrough({ apply }: { apply: (d: Launch) => void }) {
 }
 
 export function Home({
+  live,
   go,
   guide,
   apply,
 }: {
   go: Navigate
   guide: () => void
+  live: boolean
   apply: (d: Launch) => void
 }) {
   const [demo, setDemo] = useState(() => new URLSearchParams(window.location.search).get('demo') === '1')
@@ -312,7 +314,7 @@ export function Home({
           <div className="hero-copy">
             <span className="eyebrow">
               <i />
-              Simulation mode
+              {live ? 'Solana mainnet' : 'Simulation mode'}
             </span>
             <h1 tabIndex={-1}>
               Design a Solana launch<span>.</span>
@@ -363,7 +365,7 @@ export function Home({
         <footer className="home-footer">
           <span>
             <ShieldCheck size={16} />
-            Simulation only · No funds required
+            {live ? 'Free previews · Launches require SOL' : 'Simulation only · No funds required'}
           </span>
           <div>
             <a

@@ -16,7 +16,7 @@ export function matchesSuffix(bytes: Uint8Array, suffix: string) {
 
 // For integration code that needs the signer, run this in an isolated worker,
 // retain the non-extractable key only until mint initialization is finalized,
-// and release the worker on cancellation. No key ever goes to storage or logs.
+// and release the worker on cancellation. The live flow uses IndexedDB for recovery.
 export async function generateMintSigner(
   suffix: 'ora' | '',
   options: { signal?: AbortSignal; progress?: (count: number) => void; maxAttempts?: number } = {},

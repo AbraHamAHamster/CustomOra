@@ -490,7 +490,8 @@ export function Settings({ d, model, update, reset, errors, feed }: Props) {
                 </button>
               </div>
               <div className="subtext">
-                Generate a local sample in Review. Solana addresses exclude uppercase O.
+                Finding an ora address takes extra time. Turn this off for a random mint. Solana excludes
+                uppercase O.
               </div>
               <div className="between">
                 <span>

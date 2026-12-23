@@ -65,12 +65,14 @@ try {
     else if (/api.jup.ag|launch-mint-v1.raydium.io|api.geckoterminal.com/.test(r.url()))
       unexpected.push(r.url())
   })
-  await page.route('**/customora-launches.json', (r) =>
-    r.fulfill(
-      down
-        ? { status: 503, json: {} }
-        : { json: { source: 'customora', version: 1, network: 'mainnet-beta', launches: records } },
-    ),
+  await page.route(
+    /\/(customora-launches\.json|(?:functions\/v1|api\/public)\/customora\?action=list)$/,
+    (r) =>
+      r.fulfill(
+        down
+          ? { status: 503, json: {} }
+          : { json: { source: 'customora', version: 1, network: 'mainnet-beta', launches: records } },
+      ),
   )
   await page.route('https://api.jup.ag/tokens/v2/search?*', (r) =>
     r.fulfill(quotesDown ? { status: 503, json: {} } : { json: quotes }),

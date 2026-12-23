@@ -17,6 +17,11 @@ import '@fontsource-variable/space-grotesk'
 import './style.css'
 import './home.css'
 import './explore.css'
+import './launch.css'
+import { Mainnet } from './Mainnet'
+import { availability } from './launchClient'
+import { recovery } from './launchWallet'
+import type { Availability } from './launchApi'
 import { Explore } from './Explore'
 import { Home, studioPath, type Navigate } from './Home'
 import { Solana, Waves } from './art'
@@ -40,7 +45,7 @@ import { Allocation, Preview } from './Chart'
 import { Dialog, Guide, Review, useWallet, WalletDialog } from './Dialogs'
 
 type Draft = { id: string; date: number; data: Launch }
-type Modal = 'review' | 'drafts' | 'wallet' | 'guide' | 'reset' | 'chart' | null
+type Modal = 'mainnet' | 'review' | 'drafts' | 'wallet' | 'guide' | 'reset' | 'chart' | null
 const key = 'customora.drafts.v2'
 function readDrafts(): Draft[] {
   try {
@@ -85,6 +90,32 @@ function App() {
   const [feed, setFeed] = useState('Checking Raydium limits…')
   const wallet = useWallet()
   const address = wallet.session?.address
+  const [service, setService] = useState<Availability>({ enabled: false })
+  const [resume, setResume] = useState(false)
+  const [recheck, setRecheck] = useState(0)
+  const refresh = () => setRecheck((n) => n + 1)
+  useEffect(() => {
+    let active = true
+    availability().then((value) => {
+      if (active) setService(value)
+    })
+    return () => {
+      active = false
+    }
+  }, [page, recheck])
+  useEffect(() => {
+    let active = true
+    setResume(false)
+    if (address)
+      void recovery(address)
+        .then((result) => {
+          if (active) setResume(!!result)
+        })
+        .catch(() => {})
+    return () => {
+      active = false
+    }
+  }, [address, recheck])
   const close = () => show(null)
   const syncRoute = () => {
     const next = currentPage()
@@ -243,6 +274,7 @@ function App() {
         <Explore notice={notice} go={go} />
       ) : !studio ? (
         <Home
+          live={service.enabled}
           go={go}
           guide={() => show('guide')}
           apply={(demo) => {
@@ -265,7 +297,11 @@ function App() {
               <h1 tabIndex={-1}>
                 Launch studio<span aria-hidden="true">.</span>
               </h1>
-              <p>Simulate your token’s price, supply and migration on Solana.</p>
+              <p>
+                {service.enabled
+                  ? 'Design your token, simulate costs and launch on Solana.'
+                  : 'Simulate your token’s price, supply and migration on Solana.'}
+              </p>
               <div className="migration-route">
                 <img src={d.protocol === 'meteora' ? '/meteora.svg' : '/raydium.png'} alt="" />
                 {protocols[d.protocol]} <ArrowRight size={15} aria-label="migrates to" />{' '}
@@ -286,6 +322,11 @@ function App() {
                 feed={feed}
               />
               <div className="results">
+                {resume && (
+                  <button className="resume-launch" onClick={() => show('mainnet')}>
+                    Resume pending launch <ArrowRight size={16} />
+                  </button>
+                )}
                 <Preview d={d} model={model} expand={showChart} />
                 <Allocation d={d} />
                 <div className="actions">
@@ -300,7 +341,9 @@ function App() {
                 </div>
                 <div className="safety">
                   <ShieldCheck size={14} />
-                  Simulation only · No funds required
+                  {service.enabled
+                    ? 'Preview free · Wallet approval required to launch'
+                    : 'Simulation only · No funds required'}
                 </div>
               </div>
             </div>
@@ -326,7 +369,34 @@ function App() {
       )}
       {modal === 'review' && (
         <Dialog title="Review launch" close={close}>
-          <Review d={d} limits={limits} model={model} errors={errors} back={close} feed={feed} />
+          <Review
+            d={d}
+            limits={limits}
+            model={model}
+            errors={errors}
+            back={close}
+            feed={feed}
+            service={service}
+            connected={!!address}
+            resume={resume}
+            launch={() => show('mainnet')}
+          />
+        </Dialog>
+      )}
+      {modal === 'mainnet' && (
+        <Dialog title={wallet.session ? 'Mainnet launch' : 'Connect to launch'} close={close}>
+          {wallet.session ? (
+            <Mainnet
+              key={wallet.session.address}
+              d={d}
+              session={wallet.session}
+              service={service}
+              refresh={refresh}
+              close={close}
+            />
+          ) : (
+            <WalletDialog {...wallet} close={close} stayOpen />
+          )}
         </Dialog>
       )}
       {modal === 'guide' && (

@@ -1,3 +1,4 @@
+import { configured, callLaunch } from './launchClient'
 import { protocols as venues } from './model'
 import { parseRegistry, validMint, type LaunchReceipt } from './launchRegistry'
 
@@ -116,7 +117,11 @@ async function read(url: string, signal: AbortSignal) {
   }
 }
 export async function fetchListing(signal: AbortSignal): Promise<Listing> {
-  const launches = parseRegistry(await read(feedUrls.registry, signal))
+  const launches = parseRegistry(
+    configured
+      ? await callLaunch('list', {}, AbortSignal.any([signal, AbortSignal.timeout(12000)]))
+      : await read(feedUrls.registry, signal),
+  )
   const rows: Token[] = []
   let partial = false
   // Never query a watchlist, a vanity suffix or a general Solana discovery endpoint.

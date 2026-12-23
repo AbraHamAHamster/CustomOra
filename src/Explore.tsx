@@ -18,6 +18,7 @@ import {
   X,
 } from 'lucide-react'
 import { Dialog } from './Dialogs'
+import { configured } from './launchClient'
 import { Orbit } from './Orbit'
 import type { Navigate } from './Home'
 import { validMint } from './launchRegistry'
@@ -572,7 +573,11 @@ export function Explore({ notice, go }: { notice: (text: string) => void; go: Na
           <section className="launch-empty" aria-labelledby="no-launches">
             <Orbit />
             <h2 id="no-launches">No Customora launches yet</h2>
-            <p>The launchpad is in simulation mode. Your drafts and previews stay private.</p>
+            <p>
+              {configured
+                ? 'The first finalized launch will appear here. Drafts and simulations stay private.'
+                : 'The launchpad is in simulation mode. Your drafts and previews stay private.'}
+            </p>
             <a href="/launchpad" className="primary" onClick={go}>
               Open launchpad <ArrowRight size={16} />
             </a>

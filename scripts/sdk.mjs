@@ -24,3 +24,17 @@ for (const [id, check] of [
     legalComments: 'linked',
   })
 }
+
+await build({
+  entryPoints: ['src/chain/verify.worker.ts'],
+  resolveExtensions: ['.ts', '.tsx', '.js', '.json', '.mjs'],
+  platform: 'browser',
+  bundle: true,
+  format: 'iife',
+  target: 'es2022',
+  minify: true,
+  inject: ['scripts/shims.js'],
+  define: { global: 'globalThis', 'process.env.NODE_ENV': '"production"' },
+  outfile: 'public/sdk/live.js',
+  legalComments: 'eof',
+})

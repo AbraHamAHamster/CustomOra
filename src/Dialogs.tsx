@@ -17,6 +17,7 @@ import {
   Wallet as WalletIcon,
   Copy,
 } from 'lucide-react'
+import type { Availability } from './launchApi'
 import { Vanity } from './Vanity'
 import {
   type Limits as CurrentLimits,
@@ -110,8 +111,10 @@ export function Guide() {
       </p>
       <h3>Check your plan</h3>
       <p>
-        Review runs the selected SDK in your browser. No transactions are signed. Token logos and saved
-        drafts stay on this device. Export the plan to keep a separate copy.
+        Review and export are free. Launching on mainnet requires a public upload, a simulation and wallet
+        approval. Solana charges fees and account rent. For a two-step Meteora launch, you can resume after
+        setup on the same device with the same wallet. Keep browser storage intact until the pool is
+        finalized.
       </p>
       <div className="guide-links">
         <a
@@ -157,7 +160,8 @@ export function WalletDialog({
   session,
   setSession,
   close,
-}: ReturnType<typeof useWallet> & { close: () => void }) {
+  stayOpen,
+}: ReturnType<typeof useWallet> & { close: () => void; stayOpen?: boolean }) {
   const [choices, setChoices] = useState(solanaWallets)
   const [busy, setBusy] = useState('')
   const [message, setMessage] = useState('')
@@ -179,7 +183,7 @@ export function WalletDialog({
       const acct = accounts.find((a) => a.chains.some((c) => c.startsWith('solana:')))
       if (!acct) throw Error('No address')
       setSession({ wallet: w, address: acct.address })
-      close()
+      if (!stayOpen) close()
     } catch {
       setMessage('Could not connect. Unlock your Solana wallet and try again.')
     } finally {
@@ -190,7 +194,7 @@ export function WalletDialog({
     <div className="stack">
       {session ? (
         <>
-          <p>{session.wallet.name} · Read-only connection</p>
+          <p>{session.wallet.name} · Connected</p>
           <button
             className="address secondary"
             onClick={async () => {
@@ -224,10 +228,7 @@ export function WalletDialog({
         </>
       ) : (
         <>
-          <p>
-            Connect a Solana wallet to view your public address. The simulator never requests a signature
-            or spends SOL.
-          </p>
+          <p>Connecting shares your public address. Launching requires separate wallet approvals.</p>
           {choices.length ? (
             choices.map((w) => (
               <button
@@ -301,6 +302,10 @@ export function Review({
   model,
   back,
   feed,
+  service,
+  connected,
+  resume,
+  launch,
 }: {
   d: Launch
   limits: Limits
@@ -308,6 +313,10 @@ export function Review({
   model: Model | null
   back: () => void
   feed: string
+  service: Availability
+  connected: boolean
+  resume: boolean
+  launch: () => void
 }) {
   const pending = d.protocol === 'raydium' && feed.startsWith('Checking')
   const { result, error } = useCheck(d, limits, !!errors.length || pending)
@@ -415,10 +424,27 @@ export function Review({
       {meta.length > 0 && (
         <div className="hint">Before launch, complete your token details. {meta.join(' ')}</div>
       )}
-      <p>
-        Simulation only. Network approval, fees{d.hook ? ', hook compatibility' : ''} and final pool
-        balances are unverified. No funds will move.
-      </p>
+      {service.enabled ? (
+        <>
+          {!resume && d.hook && (
+            <p>Transfer hooks are available for simulation only. Remove the hook to launch.</p>
+          )}
+          {!resume && !d.image && <p>Add a logo to launch on mainnet.</p>}
+          <button
+            className="primary launch-mainnet"
+            disabled={
+              !resume && (!d.image || !!d.hook || !!meta.length || !!errors.length || !result || pending)
+            }
+            onClick={launch}
+          >
+            <WalletIcon size={17} />
+            {resume ? 'Resume pending launch' : connected ? 'Continue to mainnet' : 'Connect to launch'}
+          </button>
+          <p>Launching costs SOL. Reviewing or exporting a plan is free.</p>
+        </>
+      ) : (
+        <p>{service.reason ?? 'Simulation only. No funds will move.'}</p>
+      )}
       <div className="actions">
         <button className="secondary" onClick={back}>
           Edit settings

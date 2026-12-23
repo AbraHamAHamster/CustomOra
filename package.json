@@ -1,7 +1,7 @@
 {
   "name": "customora",
   "version": "0.1.0",
-  "description": "Compare and simulate Solana token launches on Meteora DBC and Raydium LaunchLab",
+  "description": "Design, simulate and launch Solana tokens on Meteora DBC and Raydium LaunchLab",
   "engines": {
     "node": "^20.19.0 || >=22.12.0"
   },
@@ -13,7 +13,8 @@
     "check": "tsx scripts/check.ts",
     "test:browser": "node scripts/browser.mjs && node scripts/explore.mjs",
     "format": "prettier --write src tests server scripts vite.config.ts tsconfig.json index.html",
-    "build:edge": "node scripts/edge.mjs"
+    "build:edge": "node scripts/edge.mjs",
+    "test:launch": "node scripts/sdk.mjs && tsx scripts/mainnet-browser.mts"
   },
   "type": "module",
   "dependencies": {
