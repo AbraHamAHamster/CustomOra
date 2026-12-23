@@ -1,12 +1,12 @@
 # Customora
 
-[Open Customora](https://customora.fun) · [Launchpad](https://customora.fun/launchpad) · [Explore](https://customora.fun/explore) · [Image gallery](https://github.com/AbraHamAHamster/CustomOra/tree/image-pack) · [Download all 65 images](https://github.com/AbraHamAHamster/CustomOra/archive/refs/heads/image-pack.zip)
+[Open Customora](https://customora.fun) · [Launchpad](https://customora.fun/launchpad) · [Explore](https://customora.fun/explore) · [Image gallery](https://github.com/AbraHamAHamster/CustomOra/tree/image-pack) · [Download all 69 images](https://github.com/AbraHamAHamster/CustomOra/archive/refs/heads/image-pack.zip)
 
 Design and launch Solana tokens on **Meteora DBC** or **Raydium LaunchLab**. Preview the curve, compare supply and vesting choices, and export a plan for free. The hosted launchpad supports wallet-approved mainnet transactions. A standalone build without a backend runs in simulation mode.
 
 **Mainnet spends real SOL.** Check the domain, token details, account changes and cost in your wallet before each approval. Never share a seed phrase or send SOL to a sample address. No one can guarantee a stable price or a successful migration.
 
-[Explore tokens](#explore-tokens) · [Watch the 1:46 walkthrough](#watch-the-demo) · [Run locally](#run-locally) · [Compare 100 tokens with 1B](#why-supply-scales)
+[Explore tokens](#explore-tokens) · [Token pages](#individual-token-pages) · [Watch the 1:46 walkthrough](#watch-the-demo) · [Run locally](#run-locally) · [Compare 100 tokens with 1B](#why-supply-scales)
 
 ![Four Meteora DBC presets beside four Raydium LaunchLab presets on the Customora homepage](docs/home.png)
 
@@ -48,6 +48,10 @@ Explore checks [the live registry](https://customora.fun/api/public/customora?ac
 ## Individual token pages
 
 [Open the interactive Ember example](https://customora.fun/token/demo) to try the chart, switch to the bonding curve or enter a sample amount. Ember uses simulated data and cannot trade. The demo never enters the live feed.
+
+[![Ember sample token page with a candlestick chart and migration progress](https://raw.githubusercontent.com/AbraHamAHamster/CustomOra/image-pack/01-desktop/20-market-demo.png)](https://customora.fun/token/demo)
+
+[Mobile view](https://github.com/AbraHamAHamster/CustomOra/blob/image-pack/02-mobile/20-market-demo.png) · [Bonding curve on desktop](https://github.com/AbraHamAHamster/CustomOra/blob/image-pack/01-desktop/21-market-curve.png) · [Bonding curve on mobile](https://github.com/AbraHamAHamster/CustomOra/blob/image-pack/02-mobile/21-market-curve.png)
 
 Every finalized launch has a shareable `/token/<mint>` page. Select **View token page** after launching, or select a symbol in Explore. **Share** copies the page link. Creator websites, X profiles and Telegram channels are optional and supplied by the creator. Verify any destination before interacting with it.
 
