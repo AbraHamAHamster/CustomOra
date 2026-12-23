@@ -1,8 +1,10 @@
 # Customora
 
-Design a Solana token launch on **Meteora DBC** or **Raydium LaunchLab**. Pick a preset, adjust the curve and see how many tokens go to buyers, the liquidity pool and vesting. Review the result with the platform SDK and export a JSON plan.
+[Open Customora](https://customora.fun) · [Launchpad](https://customora.fun/launchpad) · [Explore](https://customora.fun/explore)
 
-**Simulation only.** The browser can connect to a wallet for its public address. It never requests a signature, accepts a private key or broadcasts a transaction. Never send funds to a sample address.
+Design and launch Solana tokens on **Meteora DBC** or **Raydium LaunchLab**. Preview the curve, compare supply and vesting choices, and export a plan for free. The hosted launchpad supports wallet-approved mainnet transactions. A standalone build without a backend runs in simulation mode.
+
+**Mainnet spends real SOL.** Check the domain, token details, account changes and cost in your wallet before each approval. Never share a seed phrase or send SOL to a sample address. No one can guarantee a stable price or a successful migration.
 
 [Explore tokens](#explore-tokens) · [Watch the 1:46 walkthrough](#watch-the-demo) · [Run locally](#run-locally) · [Compare 100 tokens with 1B](#why-supply-scales)
 
@@ -32,21 +34,26 @@ Launchpad (`/launchpad`) starts with Standard. Direct links can select a platfor
 
 ## Explore tokens
 
-**Explore tokens** (`/explore`) shows only Solana mainnet launches made through Customora on Meteora DBC or Raydium LaunchLab. The studio currently runs simulations, so the list starts empty. Drafts, sample plans and tokens launched elsewhere stay out of Explore. An `ora` address ending or a matching ticker cannot establish who launched a token.
+**Explore tokens** (`/explore`) shows only Solana mainnet launches made through Customora on Meteora DBC or Raydium LaunchLab. Each listing requires a successful finalized pool transaction. Drafts, sample plans and tokens launched elsewhere stay out of Explore. An `ora` address ending or a matching ticker cannot establish who launched a token.
 
 ![Explore waiting for the first Customora launch](docs/explore.png)
 
 Once there are launches, filter by venue, search by name, symbol or mint, and star up to 20 tokens on this device. Open a listing to see the full mint and its launch transaction on Solscan. A listing does not establish that a token is safe.
 
-Explore checks [Customora’s launch list](public/customora-launches.json) about every 20 seconds while visible. Jupiter only receives listed mint addresses for market data. It cannot add tokens or change the recorded name, launch time, supply or venue. A dash means a metric is unavailable. If the launch list is missing or invalid, the app shows an error and offers a retry.
+Explore checks [the live registry](https://customora.fun/api/public/customora?action=list) about every 20 seconds while visible. Jupiter only receives listed mint addresses for market data. It cannot add tokens or change the recorded name, launch time, supply or venue. A dash means a metric is unavailable. If the launch list is missing or invalid, the app shows an error and offers a retry.
 
-### Connecting live launches
+### Launch with a wallet
 
-The checked-in JSON file is a read-only starting point. The browser validates its structure and trusts Customora to publish only verified records. Automatic publication is not active. When the production launch service is ready, it should serve the same JSON format at `/customora-launches.json` from its own records.
+1. In **Launchpad**, add the name, symbol and logo. For a 100-token mint, choose Meteora. Select your migration target, sale share, optional vesting and creator buy. Turn off the `ora` ending in Advanced settings to skip the address search. Arbitrary transfer hooks are limited to simulation and export.
+2. Select **Review launch**. Check the SDK result, then connect a Solana mainnet wallet that supports Wallet Standard message signing and transaction signing. Use a recent browser with Ed25519 Web Crypto and IndexedDB.
+3. **Authorize public upload** signs a message binding the plan, mint and image. The message costs no SOL. Your logo and metadata can stay public even if you stop here. Save a draft separately if needed.
+4. **Simulate transaction** checks the current accounts, costs and blockhash before any transaction approval. The creator buy has a minimum output of 99% of the fee-adjusted quote, rounded down to base units. The estimate includes transaction fees, rent and any buy in this step. A wrapped SOL account may remain open after a buy.
+5. Check the step count and approve only the expected transaction. **Approve and launch** sends the signed transaction to Solana. When configuration and pool creation cannot fit in one packet, Meteora needs a separate **Approve and send setup** first. Setup costs remain even if you stop or the pool fails. Network fees can apply on failure.
+6. Wait for finalization. After an interruption, reconnect the same wallet on the same device, browser profile and domain, then choose **Resume pending launch**. Check status before retrying. A stale quote needs a new simulation and approval. Clearing site data or removing the record can permanently prevent completion of that mint.
 
-1. Call [prepareTrackedLaunch](server/launches.ts) on the server, then save the pending record privately before wallet approval. It binds the mint and launch settings to the exact pool creation message. Rebuild the record if the blockhash expires or the transaction changes.
-2. After submission, load the original server record. Pass it and the pool transaction signature to `finalizedLaunch`. The helper checks the mainnet genesis hash, finalized status, successful execution, signature and full transaction message against the server’s preparation. A Meteora config transaction alone cannot qualify.
-3. Store only the returned public receipt in the launch list, with unique mint and signature constraints. Never accept pending records or public receipts supplied by a browser. There is no public write endpoint.
+The browser generates the new mint and any Meteora configuration signer in a worker. Pending signer keys are non-extractable CryptoKeys stored locally in IndexedDB until the app observes completion or you explicitly remove the record. The connected wallet retains its own signing key. Keep this browser secure.
+
+The server records its own exact transaction before submission. The browser separately rebuilds that transaction and checks the message before requesting wallet approval. The server checks signatures, message equality, blockhash lifetime and network before sending. It reserves the signature before broadcast and checks finality on subsequent status requests. Only a successful matching pool transaction on mainnet creates a receipt. Configuration alone cannot qualify. The [static registry](public/customora-launches.json) is for builds without a live service.
 
 ## Watch the demo
 
@@ -69,14 +76,18 @@ npm run dev
 
 For a static deployment, serve `dist/` and rewrite `/launchpad` and `/explore` to `/index.html` so direct links and reloads work.
 
-Both the dev and production build commands compile the two SDK workers into `public/sdk/`. Run the npm scripts when deploying. Calling Vite directly skips that step. Restart the dev server after changing a worker's SDK adapter.
+Both the dev and production build commands compile the two SDK checks and the transaction verification worker into `public/sdk/`. Run the npm scripts when deploying. Calling Vite directly skips that step. Restart the dev server after changing a worker's SDK adapter.
 
 ```sh
 npm test
 npm run check
+npm run test:launch
+npm run build:edge
 npm run build
 npm run preview
 ```
+
+`npm run test:launch` uses disposable keys, a private loopback Vite server and an in-memory Solana ledger. It exercises both venues, including recovery across a reload and a final listing. It never reaches a real wallet, RPC or Cloud deployment.
 
 For a browser test, run `npm run dev -- --port 3000 --strictPort` and `npm run test:browser` in separate terminals. Install Chromium with `npx playwright install chromium` or set `CHROMIUM_PATH` to an installed Chromium executable. To test a production preview, set `STUDIO_URL=http://localhost:4173`. Set `CHECK_VANITY=1` for an optional probabilistic address search. It may take longer than the browser test timeout.
 
@@ -87,7 +98,7 @@ For a browser test, run `npm run dev -- --port 3000 --strictPort` and `npm run t
 3. Select **Custom** to set the sale share. On Meteora, change early pricing to split the curve into two constant-product ranges meeting halfway through the sale.
 4. **Low float** vests part of the total supply. The remaining tokens divide between the bonding curve and the pool. The example uses a 30-day cliff after migration followed by 360 days of vesting. Meteora has twelve installments with any raw-unit remainder released at the cliff. Raydium models continuous release.
 5. Enter a **creator buy** in SOL or leave it blank. The upper estimate assumes the whole amount enters reserves. Recheck the buy after changing another setting.
-6. **Review launch** runs an SDK check. An incomplete identity can be exported as a design. The transaction builders require complete metadata. Drafts and logos are local to this browser. An exported plan includes the logo and public launch details.
+6. **Review launch** runs an SDK check. An incomplete identity can be exported as a design. The transaction builders require complete metadata. Drafts and their logos stay local until you authorize a public launch upload. An exported plan includes the logo and public launch details.
 
 ## Why supply scales
 
@@ -106,7 +117,7 @@ For a constant-product range, let `s` be percentage points sold. With virtual re
 - The first purchase is capped by the smaller of 5% of unlocked supply and a 20% modeled increase in the spot price. The bound is rounded down to lamports. The checks run at plan export and again before transaction construction. The open-source client cannot enforce behavior on external clients or later trades. Liquidity, demand, successful migration and price stability are never guaranteed.
 - Meteora uses DAMM v2, 1% static curve trading fee, 0.25% pool fee, the full configurable fee share to the creator, no optional migration fee and 100% permanent LP lock in the template. Protocol charges still apply. Transfer-hook drafts use Token-2022. DBC revokes the hook at curve completion. Arbitrary hook execution stays blocked in the transaction builder.
 - Raydium uses the wrapped SOL constant-product configuration and CPMM. The app fetches [published limits](https://launch-mint-v1.raydium.io/main/configs) and labels a saved fallback. The snapshot requires 10 million tokens and a 24 SOL target, with at least 15% for migration. Customora uses its own higher target floor. The unsigned builder reads the global and platform accounts again and rejects restricted configurations.
-- Solana Base58 excludes uppercase O. A lowercase `ora` match takes about 195,112 attempts on average. `Custom` is valid but averages 38,068,692,544 attempts. The studio uses `ora` by default. Review generates a sample with a non-extractable Ed25519 key in a browser worker and discards it. Only the suffix preference is saved. The transaction builders enforce the selected ending on a separately generated mint.
+- Solana Base58 excludes uppercase O. A lowercase `ora` match takes about 195,112 attempts on average. `Custom` is valid but averages 38,068,692,544 attempts. The studio uses `ora` by default. Review generates a sample with a non-extractable Ed25519 key in a browser worker and discards it. The draft only saves the suffix preference. The transaction builders enforce the selected ending on a separately generated mint.
 
 ## Integration code
 
@@ -120,22 +131,27 @@ For a constant-product range, let `s` be percentage points sold. With virtual re
 | [src/chain](src/chain) | SDK parameters, checks and unsigned transaction assembly |
 | [src/vanity.ts](src/vanity.ts) | Cancellable Web Crypto mint signer search |
 | [src/launchRegistry.ts](src/launchRegistry.ts) and [server/launches.ts](server/launches.ts) | Registry validation and server-side matching of finalized pool transactions |
-| [server/pinata.ts](server/pinata.ts) | Server-only public IPFS upload helper for Pinata v3 |
+| [src/Mainnet.tsx](src/Mainnet.tsx) and [src/launchWallet.ts](src/launchWallet.ts) | Approval, wallet signing and local recovery |
+| [server/engine.ts](server/engine.ts) and [server/edge.ts](server/edge.ts) | Launch validation, simulation, submission and reconciliation |
+| [server/pinata.ts](server/pinata.ts) | Token profiles stored in Cloud or pinned to IPFS |
+| [integrations/lovable](integrations/lovable) | TanStack app routes and server adapter |
 | [tests](tests) | Scaling, limits, SDK comparison, mock RPC and Pinata tests |
 
 Use `npm run check -- path/to/plan.json` for a local SDK calculation. The command uses the saved Raydium limits. Never treat exported JSON as permission to sign.
 
-### RPC and uploads
+### Hosting the launch service
 
-Explore reads the same-origin registry without credentials. With an empty registry, it makes no third-party market requests. The studio prepares unsigned instructions. A real launch flow will need a reliable Solana RPC connection for current accounts, simulation, submission and confirmation. Keep any credentialed RPC URL in a server secret and expose only the operations the app needs through a rate-limited backend. Pinata handles public logo and metadata uploads separately.
+- Apply [the SQL migrations](supabase/migrations) in order to the Cloud database. Both tables use row-level security. Browser roles have no direct access. The privileged API is server-only.
+- The hosted TanStack app maps [the API route](integrations/lovable/api.public.customora.ts) and [the token route](integrations/lovable/t.$asset.ts) to `src/routes/`. Place [the server adapter](integrations/lovable/customora.server.ts) in `src/lib/`. Run `node scripts/edge.mjs src/lib/customora-runtime.js` to bundle the handler for this adapter and `node scripts/sdk.mjs` to update the browser workers. Regenerate the route tree and include the launch stylesheet with the existing root styles. The Lovable entry exports App for browser-only mounting.
+- The app detects Lovable's public Supabase URL or `VITE_CUSTOMORA_API=same-origin` and uses `/api/public/customora`. For a separate Supabase Edge deployment, `npm run build:edge` rebuilds the checked-in [function](supabase/functions/customora) from source. Set `VITE_CUSTOMORA_API=edge`, the public Supabase URL and publishable key for that client. Both hosts need working token routes on the permanent metadata domain.
+- Keep `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` in the server environment. Optional server-only secrets are `SOLANA_RPC_URL` for a dedicated HTTPS mainnet node and `PINATA_JWT` for public IPFS uploads. Never use a Vite prefix for private credentials. A Pinata retrieval gateway cannot replace an upload JWT or a Solana node.
+- Without a dedicated RPC, requests use the rate-limited public Solana mainnet endpoint. Without Pinata, the app stores server-encoded PNGs and metadata in Cloud. Existing Cloud profiles depend on **customora.fun**, its database and the permanent `/t/<mint>.json` and `/t/<mint>.png` routes. Maintain backups and domain renewals even after enabling IPFS. New Pinata uploads use `ipfs://` URIs.
+- Each upload needs a fresh signed intent. The database allows four claims per wallet per ten minutes and 120 site-wide per hour. Failed attempts can count. Monitor Cloud quotas, public content, RPC errors and storage use. Add platform-level request limits as traffic grows.
+- Set the server variable `CUSTOMORA_PAUSED=true` to stop new preparations, quotes and submissions while leaving status checks, public profiles and Explore available. This cannot cancel anything already sent to Solana. Check [service status](https://customora.fun/api/public/customora?action=status) after changing settings. This reports configuration and does not guarantee RPC health.
 
-### Before testing with funds
+### Verification and limitations
 
-1. Review dependencies and rerun `npm audit --omit=dev`. At development time npm reported advisories through the Solana SDK dependency tree involving bigint-buffer, toml and stream-json. Assess deployed code paths and compatible upgrades before enabling real transactions.
-2. Test on a local validator with the matching programs or on supported devnet deployments. The Raydium builder currently targets mainnet account addresses. Verify program IDs, platform permissions, vesting beneficiary records, actual fee splits, locked LP ownership and post-migration balances. The automated tests use mocked RPC accounts.
-3. Require authenticated, rate-limited uploads in a Lovable Cloud server function. Re-decode images server-side, validate metadata and request consent before permanent public uploads. Store a least-privilege `PINATA_JWT` in server secrets only. Keep it out of Git and any `VITE_*` variable. A private retrieval gateway is separate from the upload credential. No public upload route is enabled.
-4. Retain the new mint signer locally only for the transaction flow. A custom hook needs a reviewed on-chain program and explicit remaining-account policy. Recompute fees and minimum output from the current pool state. The unsigned builders require a positive minimum output on buys. The Raydium builder assumes an existing funded WSOL account.
-5. Simulate all instructions with fresh blockhashes. Check transaction size, fees, accounts, authorities and expected deltas before enabling explicit wallet approval. Handle partial failure of the separate Meteora config and pool transactions. Implement confirmation and recovery before enabling live submissions.
+Run `npm audit --omit=dev` and review dependency changes before upgrades. The SDK tree currently reports advisories involving bigint-buffer, toml and stream-json. The deployed bundles use browser builds without native bigint bindings. Launch input is bounded JSON and raw image pixels. This project has no independent security audit. Test on a local validator before risking funds. Check protocol permissions, fees, migration and vesting independently. Mocked tests cannot establish actual wallet behavior or network availability.
 
 ### References
 
