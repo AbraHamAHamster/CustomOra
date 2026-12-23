@@ -314,7 +314,7 @@
 .token-identity > div {
   gap: 5px;
 }
-.token-identity button:first-child {
+.token-identity a:first-child {
   justify-content: flex-start;
   max-width: calc(100% - 26px);
   font-weight: 625;
@@ -322,10 +322,10 @@
   font-size: 15px;
   height: 24px;
 }
-.token-identity:has(div > span) button:first-child {
+.token-identity:has(div > span) a:first-child {
   max-width: calc(100% - 44px);
 }
-.token-identity button:first-child:hover {
+.token-identity a:first-child:hover {
   color: var(--accent);
 }
 .token-identity > div > span {

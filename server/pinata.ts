@@ -50,6 +50,14 @@ export function cloudPublisher(
       description: d.description,
       image,
       ...(d.website ? { external_url: d.website } : {}),
+      ...(d.twitter || d.telegram
+        ? {
+            extensions: {
+              ...(d.twitter ? { twitter: d.twitter } : {}),
+              ...(d.telegram ? { telegram: d.telegram } : {}),
+            },
+          }
+        : {}),
     }
     const response = await request(base + '/rest/v1/customora_profiles', {
       method: 'POST',
@@ -104,6 +112,14 @@ async function uploadFiles(d: Launch, jwt: string, request: typeof fetch, logo: 
     description: d.description,
     image,
     ...(d.website ? { external_url: d.website } : {}),
+    ...(d.twitter || d.telegram
+      ? {
+          extensions: {
+            ...(d.twitter ? { twitter: d.twitter } : {}),
+            ...(d.telegram ? { telegram: d.telegram } : {}),
+          },
+        }
+      : {}),
   }
   const uri = await pin(
     new Blob([JSON.stringify(metadata)], { type: 'application/json' }),

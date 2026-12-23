@@ -309,8 +309,8 @@ export function Mainnet({
         </div>
       )}
       {done && (
-        <a className="primary" href="/explore">
-          Explore tokens <ArrowUpRight size={16} />
+        <a className="primary" href={phase?.receipt ? '/token/' + phase.receipt.mint : '/explore'}>
+          {phase?.receipt ? 'View token page' : 'Explore tokens'} <ArrowUpRight size={16} />
         </a>
       )}
       {busy && (

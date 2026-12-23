@@ -23,6 +23,7 @@ import { availability } from './launchClient'
 import { recovery } from './launchWallet'
 import type { Availability } from './launchApi'
 import { Explore } from './Explore'
+import { TokenPage } from './TokenPage'
 import { Home, studioPath, type Navigate } from './Home'
 import { Solana, Waves } from './art'
 import {
@@ -65,7 +66,9 @@ function readDrafts(): Draft[] {
 }
 function currentPage() {
   const path = window.location.pathname.replace(/\/+$/, '')
-  return path === '/launchpad' || path === '/explore' ? path : '/'
+  return path === '/launchpad' || path === '/explore' || path.startsWith('/token/') || path === '/token'
+    ? path
+    : '/'
 }
 
 function selectedProtocol(): Protocol | undefined {
@@ -76,6 +79,7 @@ function selectedProtocol(): Protocol | undefined {
 function App() {
   const [page, setPage] = useState(currentPage)
   const studio = page === '/launchpad'
+  const tokenPage = page === '/token' || page.startsWith('/token/')
   const [d, set] = useState<Launch>(() => ({
     ...initial,
     protocol: studio ? (selectedProtocol() ?? initial.protocol) : initial.protocol,
@@ -130,6 +134,7 @@ function App() {
     return () => window.removeEventListener('popstate', syncRoute)
   }, [])
   useEffect(() => {
+    if (tokenPage) return
     document.title = studio
       ? 'Launchpad · Customora'
       : page === '/explore'
@@ -238,7 +243,7 @@ function App() {
             <a
               href="/explore"
               aria-label="Explore tokens"
-              className={page === '/explore' ? 'active' : ''}
+              className={page === '/explore' || tokenPage ? 'active' : ''}
               aria-current={page === '/explore' ? 'page' : undefined}
               onClick={go}
             >
@@ -270,7 +275,9 @@ function App() {
           </button>
         </div>
       </header>
-      {page === '/explore' ? (
+      {tokenPage ? (
+        <TokenPage key={page} mint={page.slice(7)} go={go} notice={notice} />
+      ) : page === '/explore' ? (
         <Explore notice={notice} go={go} />
       ) : !studio ? (
         <Home

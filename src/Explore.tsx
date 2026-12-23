@@ -304,6 +304,9 @@ function Details({
           {t.flagged ? 'Jupiter flagged this token as suspicious. ' : ''}Anyone can duplicate a name or
           symbol. Verify the mint address independently.
         </p>
+        <a className="launch-tx" href={'/token/' + t.mint}>
+          Open token page <ArrowUpRight size={15} />
+        </a>
         <div className="detail-links">
           <a href={'https://solscan.io/token/' + t.mint} target="_blank" rel="noreferrer">
             Solscan <ArrowUpRight size={15} />
@@ -581,6 +584,9 @@ export function Explore({ notice, go }: { notice: (text: string) => void; go: Na
             <a href="/launchpad" className="primary" onClick={go}>
               Open launchpad <ArrowRight size={16} />
             </a>
+            <a className="market-demo-link" href="/token/demo" onClick={go}>
+              Preview a sample token page <ArrowUpRight size={15} />
+            </a>
           </section>
         ) : tokens.length ? (
           <>
@@ -640,12 +646,13 @@ export function Explore({ notice, go }: { notice: (text: string) => void; go: Na
                           <Avatar token={t} />
                           <div className="token-identity">
                             <div>
-                              <button
-                                onClick={() => view(t)}
+                              <a
+                                href={'/token/' + t.mint}
+                                onClick={go}
                                 aria-label={'View ' + t.symbol + ' ' + shortMint(t.mint)}
                               >
                                 <bdi>{t.symbol}</bdi>
-                              </button>
+                              </a>
                               {t.flagged && (
                                 <span title="Flagged by Jupiter" aria-label="Flagged by Jupiter">
                                   <CircleAlert size={14} />

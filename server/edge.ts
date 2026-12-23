@@ -4,6 +4,7 @@ import { decode64 } from '../src/launchApi'
 import { mainnetConnection, RpcUnavailable } from './rpc'
 import { LaunchEngine, Refusal } from './engine'
 import { cloudStore } from './store'
+import { marketFor } from './market'
 
 type Environment = { get: (key: string) => string | undefined }
 type Background = (work: Promise<void>) => void
@@ -80,6 +81,12 @@ export function createHandler(env: Environment, wait: Background) {
     try {
       if (request.method === 'GET') {
         const action = new URL(request.url).searchParams.get('action')
+        if (action === 'market') {
+          const mint = new URL(request.url).searchParams.get('mint')
+          if (!validMint(mint)) return respond({ receipt: null })
+          const market = await marketFor(base, key, mint, mainnetConnection(env.get('SOLANA_RPC_URL')))
+          return respond(market ?? { receipt: null })
+        }
         if (action === 'profile') {
           const asset = new URL(request.url).searchParams.get('asset') ?? ''
           const [mint, ext] = asset.split('.')

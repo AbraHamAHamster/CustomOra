@@ -136,7 +136,7 @@ type Props = {
   feed: string
 }
 export function Settings({ d, model, update, reset, errors, feed }: Props) {
-  const [extras, setExtras] = useState(!!(d.website || d.description))
+  const [extras, setExtras] = useState(!!(d.website || d.description || d.twitter || d.telegram))
   const [advanced, setAdvanced] = useState(!!d.hook)
   const [editing, setEditing] = useState(false)
   const [threshold, setThreshold] = useState('')
@@ -230,6 +230,26 @@ export function Settings({ d, model, update, reset, errors, feed }: Props) {
                 value={d.website}
                 maxLength={200}
                 onChange={(e) => update({ website: e.target.value.trim() })}
+              />
+            </label>
+            <label>
+              X profile
+              <input
+                type="url"
+                placeholder="https://x.com/username"
+                value={d.twitter ?? ''}
+                maxLength={60}
+                onChange={(e) => update({ twitter: e.target.value.trim() })}
+              />
+            </label>
+            <label>
+              Telegram
+              <input
+                type="url"
+                placeholder="https://t.me/channel"
+                value={d.telegram ?? ''}
+                maxLength={60}
+                onChange={(e) => update({ telegram: e.target.value.trim() })}
               />
             </label>
           </div>

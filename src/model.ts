@@ -7,6 +7,8 @@ export interface Launch {
   symbol: string
   description: string
   website: string
+  twitter?: string
+  telegram?: string
   image: string
   supply: number
   shape: Shape
@@ -193,6 +195,10 @@ export function metadataIssues(d: Launch) {
     errors.push('Use a token name of 1–32 UTF-8 bytes.')
   if (!/^[A-Z0-9]{1,10}$/.test(d.symbol)) errors.push('Use a symbol of 1–10 letters or digits.')
   if (d.website && !validWebsite(d.website)) errors.push('Use an HTTPS website address.')
+  if (d.twitter && !/^https:\/\/(?:x|twitter)\.com\/[a-zA-Z0-9_]{1,15}\/?$/.test(d.twitter))
+    errors.push('Enter an X profile such as https://x.com/username.')
+  if (d.telegram && !/^https:\/\/t\.me\/[a-zA-Z0-9_]{5,32}\/?$/.test(d.telegram))
+    errors.push('Enter a public channel such as https://t.me/groupname.')
   return errors
 }
 function validWebsite(s: string) {

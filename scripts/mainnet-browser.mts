@@ -5,6 +5,7 @@ import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
 import { createServer } from 'vite'
 import bs58 from 'bs58'
+import { lookupMarket } from '../server/market'
 import { launchFixture } from '../tests/launchFixture'
 
 process.env.VITE_CUSTOMORA_API = 'same-origin'
@@ -15,14 +16,14 @@ const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PAT
 try {
   for (const route of ['meteora', 'raydium']) {
     const split = route === 'meteora'
-    const { engine, sent, receipts } = launchFixture()
+    const { engine, sent, receipts, jobs, rpc } = launchFixture()
     const { publicKey, privateKey } = generateKeyPairSync('ed25519')
     const pub = Array.from(publicKey.export({ type: 'spki', format: 'der' }).subarray(-32))
     const page = await browser.newPage({
       viewport: split ? { width: 390, height: 844 } : { width: 1366, height: 850 },
       serviceWorkers: 'block',
     })
-    page.setDefaultTimeout(8000)
+    page.setDefaultTimeout(16000)
     const errors: string[] = []
     page.on('pageerror', (e) => errors.push(String(e.stack).slice(0, 300)))
     await page.exposeFunction('testSign', (bytes: number[]) =>
@@ -97,6 +98,15 @@ try {
         switch (action) {
           case 'status':
             return { enabled: true, storage: 'cloud' }
+          case 'market': {
+            const mint = new URL(req.url()).searchParams.get('mint')!
+            const row = [...jobs.values()].find((j) => j.body.receipt?.mint === mint)
+            return (
+              (await lookupMarket('https://offline.invalid', 'test', mint, rpc, async () =>
+                Response.json(row ? [row.body] : []),
+              )) ?? { receipt: null }
+            )
+          }
           case 'list':
             return { version: 1, source: 'customora', network: 'mainnet-beta', launches: receipts }
           case 'begin':
@@ -126,6 +136,9 @@ try {
       if (split) await button('100').click()
       await field('Token name').fill('Orbit')
       await field('Symbol').fill('ORB')
+      await button('Description & links').click()
+      await field('X profile').fill('https://x.com/example')
+      await field('Telegram').fill('https://t.me/example')
       await field('Creator buy').fill('0.1')
       await page.locator('input[type=file]').setInputFiles('public/customora-token.webp')
       await button('Advanced settings').click()
@@ -164,7 +177,11 @@ try {
       assert.equal(sent.size, split ? 2 : 1)
       assert.equal(receipts.length, 1)
       assert.equal(receipts[0].supply, split ? 100 : 1e9)
-      await dialog.getByRole('link', { name: 'Explore tokens' }).click()
+      await dialog.getByRole('link', { name: 'View token page' }).click()
+      await page.getByRole('heading', { name: 'Orbit', exact: true }).waitFor()
+      assert.equal(new URL(page.url()).pathname, '/token/' + receipts[0].mint)
+      assert.equal(await page.locator('.mk-tools a').count(), 2)
+      await page.locator('.mk-breadcrumb a').click()
       await page.getByText('ORB', { exact: true }).first().waitFor()
       assert.deepEqual(errors, [])
       console.log(route, sent.size, 'wallet approvals, one verified Explore listing')

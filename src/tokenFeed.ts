@@ -11,6 +11,8 @@ export const interval = 20_000
 export { venues }
 type Metrics = {
   icon?: string
+  marketCap?: number
+  volume?: number
   price?: number
   change?: number
   liquidity?: number
@@ -49,7 +51,12 @@ export function applyQuotes(launches: LaunchReceipt[], data: unknown): Token[] {
         ? r.icon
         : undefined
 
+    const day = record(r.stats24h)
+    const buy = numeric(day.buyVolume),
+      sell = numeric(day.sellVolume)
     metrics.set(r.id, {
+      marketCap: numeric(r.mcap),
+      volume: buy != null && sell != null ? buy + sell : undefined,
       icon,
       price: numeric(r.usdPrice),
       fdv: numeric(r.fdv),
@@ -91,7 +98,7 @@ async function paceJupiter(signal: AbortSignal) {
   }
 }
 
-async function read(url: string, signal: AbortSignal) {
+export async function read(url: string, signal: AbortSignal) {
   const jupiter = url.startsWith('https://api.jup.ag/')
   if (jupiter) await paceJupiter(signal)
   const controller = new AbortController()

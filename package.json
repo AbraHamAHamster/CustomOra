@@ -14,7 +14,8 @@
     "test:browser": "node scripts/browser.mjs && node scripts/explore.mjs",
     "format": "prettier --write src tests server scripts vite.config.ts tsconfig.json index.html",
     "build:edge": "node scripts/edge.mjs",
-    "test:launch": "node scripts/sdk.mjs && tsx scripts/mainnet-browser.mts"
+    "test:launch": "node scripts/sdk.mjs && tsx scripts/mainnet-browser.mts",
+    "test:market": "tsx scripts/market-browser.mts"
   },
   "type": "module",
   "dependencies": {

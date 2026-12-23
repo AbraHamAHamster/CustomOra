@@ -45,6 +45,17 @@ Once there are launches, filter by venue, search by name, symbol or mint, and st
 
 Explore checks [the live registry](https://customora.fun/api/public/customora?action=list) about every 20 seconds while visible. Jupiter only receives listed mint addresses for market data. It cannot add tokens or change the recorded name, launch time, supply or venue. A dash means a metric is unavailable. If the launch list is missing or invalid, the app shows an error and offers a retry.
 
+## Individual token pages
+
+[Open the interactive Ember example](https://customora.fun/token/demo) to try the chart, switch to the bonding curve or enter a sample amount. Ember uses simulated data and cannot trade. The demo never enters the live feed.
+
+Every finalized launch has a shareable `/token/<mint>` page. Select **View token page** after launching, or select a symbol in Explore. **Share** copies the page link. Creator websites, X profiles and Telegram channels are optional and supplied by the creator. Verify any destination before interacting with it.
+
+- **Price and activity.** The page refreshes about every 20 seconds while visible. Jupiter supplies price, market cap, FDV, liquidity, 24-hour volume and holder count. GeckoTerminal supplies USD candles and trades for the selected pool. For newly launched tokens waiting for candles, the page groups observed SOL prices into intervals while the tab is open. These samples have no volume and can miss moves between observations.
+- **Migration.** The server first checks for a finalized launch. It derives the pool address from that launch, checks the mainnet program and mint, then reads the quote reserve and threshold. The curve view models the original launch settings. A reached threshold can still mean migration is pending. After migration the price view follows the destination pool. The vesting panel describes the configured schedule.
+- **Transactions.** This tab links to the original finalized launch and recent successful pool transactions on Solscan. The Trades tab lists indexed swaps separately.
+- **Buy and sell.** Customora requests a Jupiter quote for the entered amount without sending a wallet address. A quote expires after 20 seconds. Review the pair, amount, fees and final execution price on Jupiter before signing there. New pools may have no route. If pool data is stale, migration is underway or the token has a Jupiter warning, the panel disables trading.
+
 ### Launch with a wallet
 
 1. In **Launchpad**, add the name, symbol and logo. For a 100-token mint, choose Meteora. Select your migration target, sale share, optional vesting and creator buy. Turn off the `ora` ending in Advanced settings to skip the address search. Arbitrary transfer hooks are limited to simulation and export.
@@ -52,7 +63,7 @@ Explore checks [the live registry](https://customora.fun/api/public/customora?ac
 3. **Authorize public upload** signs a message binding the plan, mint and image. The message costs no SOL. Your logo and metadata can stay public even if you stop here. Save a draft separately if needed.
 4. **Simulate transaction** checks the current accounts, costs and blockhash before any transaction approval. The creator buy has a minimum output of 99% of the fee-adjusted quote, rounded down to base units. The estimate includes transaction fees, rent and any buy in this step. A wrapped SOL account may remain open after a buy.
 5. Check the step count and approve only the expected transaction. **Approve and launch** sends the signed transaction to Solana. When configuration and pool creation cannot fit in one packet, Meteora needs a separate **Approve and send setup** first. Setup costs remain even if you stop or the pool fails. Network fees can apply on failure.
-6. Wait for finalization. After an interruption, reconnect the same wallet on the same device, browser profile and domain, then choose **Resume pending launch**. Check status before retrying. A stale quote needs a new simulation and approval. Clearing site data or removing the record can permanently prevent completion of that mint.
+6. Wait for finalization, then choose **View token page** to share your mint. After an interruption, reconnect the same wallet on the same device, browser profile and domain, then choose **Resume pending launch**. Check status before retrying. A stale quote needs a new simulation and approval. Clearing site data or removing the record can permanently prevent completion of that mint.
 
 The browser generates the new mint and any Meteora configuration signer in a worker. Pending signer keys are non-extractable CryptoKeys stored locally in IndexedDB until the app observes completion or you explicitly remove the record. The connected wallet retains its own signing key. Keep this browser secure.
 
@@ -77,7 +88,7 @@ npm ci
 npm run dev
 ```
 
-For a static deployment, serve `dist/` and rewrite `/launchpad` and `/explore` to `/index.html` so direct links and reloads work.
+For a static deployment, serve `dist/` and rewrite `/launchpad`, `/explore` and `/token/*` to `/index.html` so direct links and reloads work.
 
 Both the dev and production build commands compile the two SDK checks and the transaction verification worker into `public/sdk/`. Run the npm scripts when deploying. Calling Vite directly skips that step. Restart the dev server after changing a worker's SDK adapter.
 
@@ -85,12 +96,13 @@ Both the dev and production build commands compile the two SDK checks and the tr
 npm test
 npm run check
 npm run test:launch
+npm run test:market
 npm run build:edge
 npm run build
 npm run preview
 ```
 
-`npm run test:launch` uses disposable keys, a private loopback Vite server and an in-memory Solana ledger. It exercises both venues, including recovery across a reload and a final listing. It never reaches a real wallet, RPC or Cloud deployment.
+`npm run test:launch` uses disposable keys, a private loopback Vite server and an in-memory Solana ledger. It exercises both venues, including recovery across a reload and a final listing. It never reaches a real wallet, RPC or Cloud deployment. `npm run test:market` intercepts requests and covers exact-mint routing, quote expiry, social links, stale market feeds and mobile layouts.
 
 For a browser test, run `npm run dev -- --port 3000 --strictPort` and `npm run test:browser` in separate terminals. Install Chromium with `npx playwright install chromium` or set `CHROMIUM_PATH` to an installed Chromium executable. To test a production preview, set `STUDIO_URL=http://localhost:4173`. Set `CHECK_VANITY=1` for an optional probabilistic address search. It may take longer than the browser test timeout.
 
@@ -145,7 +157,7 @@ Use `npm run check -- path/to/plan.json` for a local SDK calculation. The comman
 ### Hosting the launch service
 
 - Apply [the SQL migrations](supabase/migrations) in order to the Cloud database. Both tables use row-level security. Browser roles have no direct access. The privileged API is server-only.
-- The hosted TanStack app maps [the API route](integrations/lovable/api.public.customora.ts) and [the token route](integrations/lovable/t.$asset.ts) to `src/routes/`. Place [the server adapter](integrations/lovable/customora.server.ts) in `src/lib/`. Run `node scripts/edge.mjs src/lib/customora-runtime.js` to bundle the handler for this adapter and `node scripts/sdk.mjs` to update the browser workers. Regenerate the route tree and include the launch stylesheet with the existing root styles. The Lovable entry exports App for browser-only mounting.
+- The hosted TanStack app maps [the API route](integrations/lovable/api.public.customora.ts), [the metadata route](integrations/lovable/t.$asset.ts) and [the market route](integrations/lovable/token.$mint.tsx) to `src/routes/`. Place [the server adapter](integrations/lovable/customora.server.ts) in `src/lib/`. Run `node scripts/edge.mjs src/lib/customora-runtime.js` to bundle the handler for this adapter and `node scripts/sdk.mjs` to update the browser workers. Regenerate the route tree and include the launch stylesheet with the existing root styles. The Lovable entry exports App for browser-only mounting.
 - The app detects Lovable's public Supabase URL or `VITE_CUSTOMORA_API=same-origin` and uses `/api/public/customora`. For a separate Supabase Edge deployment, `npm run build:edge` rebuilds the checked-in [function](supabase/functions/customora) from source. Set `VITE_CUSTOMORA_API=edge`, the public Supabase URL and publishable key for that client. Both hosts need working token routes on the permanent metadata domain.
 - Keep `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` in the server environment. Optional server-only secrets are `SOLANA_RPC_URL` for a dedicated HTTPS mainnet node and `PINATA_JWT` for public IPFS uploads. Never use a Vite prefix for private credentials. A Pinata retrieval gateway cannot replace an upload JWT or a Solana node.
 - Without a dedicated RPC, the service uses Solana’s rate-limited public mainnet endpoint with Allnodes PublicNode as a backup. Each node must confirm mainnet before use. The API never resends a signed transaction to another node on a timeout. A configured private RPC is used exclusively. Without Pinata, the app stores server-encoded PNGs and metadata in Cloud. Existing Cloud profiles depend on **customora.fun**, its database and the permanent `/t/<mint>.json` and `/t/<mint>.png` routes. Maintain backups and domain renewals even after enabling IPFS. New Pinata uploads use `ipfs://` URIs.

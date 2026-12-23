@@ -25,7 +25,8 @@ export function validateIntent(i: Intent) {
   const d = i.d
   check(
     d &&
-      Object.keys(d).length === Object.keys(initial).length &&
+      Object.keys(d).every((k) => Object.hasOwn(initial, k) || k === 'twitter' || k === 'telegram') &&
+      [d.twitter, d.telegram].every((v) => v === undefined || typeof v === 'string') &&
       Object.entries(initial).every(
         ([k, v]) => Object.hasOwn(d, k) && typeof d[k as keyof Launch] === typeof v,
       ),

@@ -54,7 +54,7 @@ try {
   const search = page.getByLabel('Search tokens', { exact: true })
   const rows = page.locator('.token-table tbody tr')
   const dialog = page.getByRole('dialog')
-  const symbols = () => rows.locator('button bdi').allTextContents()
+  const symbols = () => rows.locator('.token-identity a bdi').allTextContents()
   let down = false,
     quotesDown = false,
     records = []

@@ -14,8 +14,9 @@ export async function callLaunch<T>(
   signal?: AbortSignal,
 ): Promise<T> {
   if (!configured) throw Error('The launch service is unavailable.')
-  const read = action === 'status' || action === 'list'
-  const response = await fetch(url + (read ? '?action=' + action : ''), {
+  const read = action === 'status' || action === 'list' || action === 'market'
+  const query = action === 'market' ? '&mint=' + encodeURIComponent((params as { mint: string }).mint) : ''
+  const response = await fetch(url + (read ? '?action=' + action + query : ''), {
     method: read ? 'GET' : 'POST',
     headers: {
       ...(direct ? { apikey: key! } : {}),
