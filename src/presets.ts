@@ -17,6 +17,7 @@ function preset(id: string, title: string, overrides: Partial<Economics>) {
 
 export const launchPresets = [
   preset('standard', 'Standard', {}),
+  preset('ray-standard', 'LaunchLab standard', { protocol: 'raydium' }),
   preset('gentle', 'Gentle rise', {
     protocol: 'raydium',
     supply: 100_000_000,
@@ -29,6 +30,13 @@ export const launchPresets = [
     lock: 40,
     target: 100,
   }),
+  preset('ray-vest', 'Gradual unlock', {
+    protocol: 'raydium',
+    supply: 100_000_000,
+    shape: 'Gentle',
+    target: 100,
+    lock: 40,
+  }),
   preset('steep', 'Steep rise', {
     protocol: 'raydium',
     shape: 'Steep',
@@ -40,5 +48,4 @@ export const launchPresets = [
     bend: -30,
     target: 120,
   }),
-  preset('ray-standard', 'LaunchLab standard', { protocol: 'raydium' }),
 ]

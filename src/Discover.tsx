@@ -1,16 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import {
-  ArrowDown,
-  ArrowUp,
-  ArrowUpRight,
-  ArrowUpDown,
-  GitCompareArrows,
-  Search,
-  Star,
-  X,
-} from 'lucide-react'
-import { Solana } from './art'
-import { curve, protocols, type Launch, type Model } from './model'
+import { ArrowRight, ArrowUpRight, ArrowUpDown, GitCompareArrows, Search, Star, X } from 'lucide-react'
+import { curve, destinations, protocols, type Launch, type Model } from './model'
 import { launchPresets } from './presets'
 
 const filters = ['All presets', 'Favorites', 'Meteora', 'Raydium'] as const
@@ -111,6 +101,9 @@ export function Discover({ apply, compare }: { apply: (d: Launch) => void; compa
       ),
   )
   if (sort) results.sort((a, b) => (a.values[sort.metric] - b.values[sort.metric]) * sort.direction)
+  const groups = (['meteora', 'raydium'] as const)
+    .map((venue) => ({ venue, presets: results.filter((row) => row.settings.protocol === venue) }))
+    .filter((group) => group.presets.length > 0)
   const emptyFavorites = filter === 'Favorites' && !favorites.length
   return (
     <section className="discover" aria-label="Launch presets">
@@ -156,8 +149,12 @@ export function Discover({ apply, compare }: { apply: (d: Launch) => void; compa
               <kbd>/</kbd>
             )}
           </div>
-          <label className={sort ? 'mobile-sort sorted' : 'mobile-sort'}>
-            <ArrowUpDown size={16} />
+          <label
+            className={sort ? 'preset-sort sorted' : 'preset-sort'}
+            title="Sort within each launchpad"
+          >
+            <ArrowUpDown size={15} />
+            <span>{sort ? sort.metric + (sort.direction === 1 ? ' ↑' : ' ↓') : 'Sort'}</span>
             <select
               aria-label="Sort presets"
               value={sortOptions.findIndex(
@@ -187,105 +184,89 @@ export function Discover({ apply, compare }: { apply: (d: Launch) => void; compa
       {temporary && (
         <p role="status">Storage is unavailable. Favorites will reset when you leave this page.</p>
       )}
-      <table className="presets" aria-label="Simulated launch settings">
-        <thead>
-          <tr>
-            <th scope="col">Launch preset</th>
-            <th scope="col">Bonding curve</th>
-            {metrics.map((metric) => {
-              const active = sort?.metric === metric
-              const Icon = active ? (sort.direction === 1 ? ArrowUp : ArrowDown) : ArrowUpDown
-              return (
-                <th
-                  key={metric}
-                  scope="col"
-                  aria-sort={active ? (sort.direction === 1 ? 'ascending' : 'descending') : 'none'}
-                >
-                  <button
-                    onClick={() =>
-                      order(
-                        !active
-                          ? { metric, direction: 1 }
-                          : sort.direction === 1
-                            ? { metric, direction: -1 }
-                            : null,
-                      )
-                    }
-                  >
-                    {metric}
-                    <Icon size={12} />
-                  </button>
-                </th>
-              )
-            })}
-            <th scope="col" aria-label="Customize" />
-          </tr>
-        </thead>
-        <tbody>
-          {results.map(({ id, title, settings, model, values }) => {
-            const { protocol, shape, target, supply } = settings
-            const starred = favorites.includes(id)
-            return (
-              <tr key={id} className={protocol}>
-                <th scope="row">
-                  <div className="preset-name">
-                    <button
-                      className="star"
-                      aria-label={'Favorite ' + title}
-                      aria-pressed={starred}
-                      onClick={() => favorite(id)}
-                    >
-                      <Star size={17} fill={starred ? 'currentColor' : 'none'} />
-                    </button>
-                    <div className="venue">
-                      <img
-                        alt=""
-                        width="25"
-                        height="25"
-                        src={protocol === 'meteora' ? '/meteora.svg' : '/raydium.png'}
-                      />
-                    </div>
-                    <div>
-                      {title}
-                      <small>{protocols[protocol]}</small>
-                    </div>
-                  </div>
-                </th>
-                <td>
-                  <div className="preset-graph">
-                    <Sparkline model={model} id={id} />
-                    <span>{shape}</span>
-                  </div>
-                </td>
-                <td data-label="Supply" title={supply.toLocaleString('en-US') + ' tokens'}>
-                  {compact.format(supply)}
-                </td>
-                <td data-label="Migration">
-                  <div className="quote">
-                    <Solana />
-                    {target} <span>SOL</span>
-                  </div>
-                </td>
-                {(['For sale', 'Pool', 'Vested'] as const).map((metric) => (
-                  <td data-label={metric} key={metric}>
-                    {values[metric]}%
-                  </td>
-                ))}
-                <td>
-                  <button
-                    className="customize"
-                    aria-label={'Customize ' + title}
-                    onClick={() => apply(settings)}
-                  >
-                    <span>Customize</span>
-                    <ArrowUpRight size={16} />
-                  </button>
-                </td>
-              </tr>
-            )
-          })}
-        </tbody>
-      </table>
+      <div className="preset-boards">
+        {groups.map(({ venue, presets }) => (
+          <section key={venue} className={'preset-board ' + venue} aria-labelledby={'group-' + venue}>
+            <div className="board-title">
+              <img
+                src={venue === 'meteora' ? '/meteora.svg' : '/raydium.png'}
+                alt=""
+                width="27"
+                height="27"
+              />
+              <h2 id={'group-' + venue}>{protocols[venue]}</h2>
+              <span className="board-destination">
+                <ArrowRight size={14} aria-label="Migrates to" />
+                {destinations[venue]}
+              </span>
+            </div>
+            <table className="presets" aria-label={protocols[venue] + ' launch presets'}>
+              <thead>
+                <tr>
+                  <th scope="col">Preset</th>
+                  <th scope="col">Curve</th>
+                  <th scope="col">Supply</th>
+                  <th scope="col">Migration</th>
+                  <th scope="col" aria-label="Customize" />
+                </tr>
+              </thead>
+              <tbody>
+                {presets.map(({ id, title, settings, model, values }) => {
+                  const starred = favorites.includes(id)
+                  return (
+                    <tr key={id}>
+                      <th scope="row">
+                        <div className="preset-name">
+                          <button
+                            className="star"
+                            aria-label={'Favorite ' + title}
+                            aria-pressed={starred}
+                            onClick={() => favorite(id)}
+                          >
+                            <Star size={16} fill={starred ? 'currentColor' : 'none'} />
+                          </button>
+                          <div>
+                            {title}
+                            <small>
+                              {values['For sale']}% sale · {values.Pool}% pool
+                              {values.Vested > 0 && ' · ' + values.Vested + '% vested'}
+                            </small>
+                          </div>
+                        </div>
+                      </th>
+                      <td className="preset-graph">
+                        <Sparkline model={model} id={id} />
+                        <span>{settings.shape}</span>
+                      </td>
+                      <td
+                        className="preset-supply"
+                        title={settings.supply.toLocaleString('en-US') + ' tokens'}
+                      >
+                        <span>Supply</span>
+                        {compact.format(settings.supply)}
+                      </td>
+                      <td className="preset-target">
+                        <span>Migration</span>
+                        {settings.target} <small>SOL</small>
+                      </td>
+                      <td className="preset-action">
+                        <button
+                          className="customize"
+                          aria-label={'Customize ' + title}
+                          onClick={() => apply(settings)}
+                        >
+                          <span>Customize</span>
+                          <ArrowUpRight size={15} />
+                        </button>
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </section>
+        ))}
+      </div>
       {!results.length && (
         <div role="status" className="empty-presets">
           {emptyFavorites ? <Star /> : <Search />}
