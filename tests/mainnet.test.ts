@@ -6,6 +6,7 @@ import bs58 from 'bs58'
 import { initial, type Protocol } from '../src/model'
 import { proofMessage, type Intent, encode64 } from '../src/launchApi'
 import { launchFixture } from './launchFixture'
+import { SubmissionRejected } from '../server/rpc'
 import { cloudPublisher, profileUrl } from '../server/pinata'
 import { decode } from 'fast-png'
 
@@ -94,7 +95,7 @@ test('a failed simulation and an expired quote both prevent submission', async (
     context: { slot: 1 },
     value: { err: 'InstructionError', logs: [] },
   })
-  await assert.rejects(engine.quote(id), /Simulation failed/)
+  await assert.rejects(engine.quote(id), /Launch check failed/)
   assert.equal(sent.size, 0)
 })
 test('Cloud metadata includes only intended fields and a fresh server-encoded PNG', async () => {
@@ -204,4 +205,57 @@ test('an allocated mint or Meteora configuration prevents publishing a profile',
     await assert.rejects(engine.begin(intent, signature), /already exists/)
     assert.equal(jobs.size, 0)
   }
+})
+test('the node receives slot protection, enabled preflight and a bounded forwarding budget', async () => {
+  const { engine, rpc, quote, id, wire } = await preparedLaunch()
+  assert.equal(quote.priority, 10000)
+  assert.equal(quote.minContextSlot, 1)
+  const accept = rpc.sendRawTransaction
+  let options: Parameters<typeof accept>[1]
+  rpc.sendRawTransaction = async (bytes, opts) => {
+    options = opts
+    return accept(bytes)
+  }
+  await engine.submit(id, wire)
+  assert.deepEqual(options, {
+    maxRetries: 30,
+    skipPreflight: false,
+    preflightCommitment: 'confirmed',
+    minContextSlot: quote.minContextSlot,
+  })
+})
+test('a definite RPC refusal returns the same mint for a fresh approval without repeating setup', async () => {
+  const { engine, rpc, sent, receipts } = launchFixture()
+  const { intent, signature, signers } = await input('meteora', '.1')
+  const id = intent.id
+  await engine.begin(intent, signature)
+  async function prepare() {
+    const q = await engine.quote(id)
+    const t = Transaction.populate(Message.from(Buffer.from(q.message, 'base64')))
+    const msg = t.compileMessage()
+    const required = msg.accountKeys.slice(0, msg.header.numRequiredSignatures)
+    t.sign(...signers.filter((s) => required.some((key) => key.equals(s.publicKey))))
+    return t.serialize().toString('base64')
+  }
+  await engine.submit(id, await prepare())
+  const setup = await engine.status(id)
+  const accept = rpc.sendRawTransaction
+  const wire = await prepare()
+  rpc.sendRawTransaction = async () => {
+    throw new SubmissionRejected('Preflight failed. RPC rejected transaction.')
+  }
+  const retry = await engine.submit(id, wire)
+  assert.equal(retry.phase, 'ready')
+  assert.match(retry.error!, /Preflight failed/)
+  assert.equal(retry.step, 1)
+  assert.equal(retry.setupSignature, setup.setupSignature)
+  await assert.rejects(engine.submit(id, wire), /current/)
+  assert.equal(sent.size, 1)
+  rpc.sendRawTransaction = accept
+  const renewed = await prepare()
+  assert.notEqual(renewed, wire)
+  await engine.submit(id, renewed)
+  assert.equal((await engine.status(id)).phase, 'done')
+  assert.equal(sent.size, 2)
+  assert.equal(receipts[0].mint, intent.mint)
 })

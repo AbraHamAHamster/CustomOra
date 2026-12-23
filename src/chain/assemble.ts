@@ -24,6 +24,12 @@ import { meteoraConfig } from './meteora'
 import { raydiumParams } from './raydium'
 import { prepareMeteora, prepareRaydium } from './transactions'
 
+// One small, deterministic priority fee. Both server and wallet worker must
+// agree on every instruction. No tip account or extra transfer is involved.
+const units = 400_000
+const microLamports = 25_000
+export const priorityFee = (units * microLamports) / 1_000_000
+
 export interface Spec {
   d: Launch
   mint: string
@@ -105,7 +111,11 @@ export async function assemble(input: Assembly) {
   const ctx = { creator, mint, metadataUri: uri, minimumOutput }
   const build = (...parts: Transaction[]) => {
     const tx = new Transaction({ feePayer: creator, recentBlockhash: blockhash })
-    tx.add(ComputeBudgetProgram.setComputeUnitLimit({ units: 800000 }), ...parts)
+    tx.add(
+      ComputeBudgetProgram.setComputeUnitLimit({ units }),
+      ComputeBudgetProgram.setComputeUnitPrice({ microLamports }),
+      ...parts,
+    )
     return tx
   }
   let transactions: Transaction[]
@@ -139,12 +149,7 @@ export async function assemble(input: Assembly) {
         createSyncNativeInstruction(ata),
       )
     }
-    // Buy instructions supply additional compute units under Solana's default budget.
-    if (buy) {
-      pool.feePayer = creator
-      pool.recentBlockhash = blockhash
-    }
-    transactions = [buy ? pool : build(pool)]
+    transactions = [build(pool)]
   }
   for (const tx of transactions) tx.serialize({ requireAllSignatures: false, verifySignatures: false })
   return { transactions, minimumOutput: String(minimumOutput) }

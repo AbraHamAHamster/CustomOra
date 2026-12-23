@@ -29,7 +29,11 @@ export async function callLaunch<T>(
     redirect: 'error',
     signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(55000)]) : AbortSignal.timeout(55000),
   })
-  const result = await response.json()
+  const result = await response.json().catch(() => {
+    throw Error(
+      'Launch server unavailable (HTTP ' + response.status + '). Check the launch status before retrying.',
+    )
+  })
   if (
     (response.status === 400 ||
       (action === 'begin' && response.status === 503 && result.unstarted === true)) &&

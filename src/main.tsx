@@ -111,7 +111,7 @@ function App() {
     let active = true
     setResume(false)
     if (address)
-      void recovery(address)
+      void recovery(address, d.protocol)
         .then((result) => {
           if (active) setResume(!!result)
         })
@@ -119,7 +119,7 @@ function App() {
     return () => {
       active = false
     }
-  }, [address, recheck])
+  }, [address, recheck, d.protocol])
   const close = () => show(null)
   const syncRoute = () => {
     const next = currentPage()
@@ -306,7 +306,7 @@ function App() {
               </h1>
               <p>
                 {service.enabled
-                  ? 'Design your token, simulate costs and launch on Solana.'
+                  ? 'Set up your token, review costs and launch on Solana.'
                   : 'Simulate your token’s price, supply and migration on Solana.'}
               </p>
               <div className="migration-route">
@@ -331,7 +331,7 @@ function App() {
               <div className="results">
                 {resume && (
                   <button className="resume-launch" onClick={() => show('mainnet')}>
-                    Resume pending launch <ArrowRight size={16} />
+                    Resume {protocols[d.protocol]} launch <ArrowRight size={16} />
                   </button>
                 )}
                 <Preview d={d} model={model} expand={showChart} />

@@ -111,10 +111,10 @@ export function Guide() {
       </p>
       <h3>Check your plan</h3>
       <p>
-        Review and export are free. Launching on mainnet requires a public upload, a simulation and wallet
-        approval. Solana charges fees and account rent. For a two-step Meteora launch, you can resume after
-        setup on the same device with the same wallet. Keep browser storage intact until the pool is
-        finalized.
+        Review and export are free. Sign the public upload message, then review the cost and approve in
+        your wallet. Customora checks the transaction automatically. Solana charges fees and account rent.
+        For a two-step Meteora launch, you can resume after setup on the same device with the same wallet.
+        Keep browser storage intact until the pool is finalized.
       </p>
       <div className="guide-links">
         <a
@@ -420,7 +420,7 @@ export function Review({
           <LoaderCircle className="spin" size={17} /> Checking curve with the SDK…
         </p>
       )}
-      {d.suffix && <Vanity />}
+      {!service.enabled && d.suffix && <Vanity />}
       {meta.length > 0 && (
         <div className="hint">Before launch, complete your token details. {meta.join(' ')}</div>
       )}
@@ -438,7 +438,11 @@ export function Review({
             onClick={launch}
           >
             <WalletIcon size={17} />
-            {resume ? 'Resume pending launch' : connected ? 'Continue to mainnet' : 'Connect to launch'}
+            {resume
+              ? 'Resume ' + protocols[d.protocol] + ' launch'
+              : connected
+                ? 'Prepare launch'
+                : 'Connect to launch'}
           </button>
           <p>Launching costs SOL. Reviewing or exporting a plan is free.</p>
         </>
@@ -450,7 +454,7 @@ export function Review({
           Edit settings
         </button>
         <button
-          className="primary"
+          className={service.enabled ? 'secondary' : 'primary'}
           disabled={!result || !!errors.length || pending}
           onClick={() => download(d, limits)}
         >

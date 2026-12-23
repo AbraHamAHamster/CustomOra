@@ -1,4 +1,4 @@
-import { assemble, type Spec } from './assemble'
+import { assemble, priorityFee, type Spec } from './assemble'
 import { decode64, encode64, type Quote } from '../launchApi'
 import { generateMintSigner } from '../vanity'
 import bs58 from 'bs58'
@@ -35,6 +35,11 @@ self.onmessage = async ({ data }: { data: Work }) => {
     const tx = transactions[q.step]
     if (
       !tx ||
+      q.priority !== priorityFee ||
+      !Number.isSafeInteger(q.fee) ||
+      q.fee < priorityFee ||
+      !Number.isSafeInteger(q.cost) ||
+      q.cost < q.fee ||
       q.steps !== transactions.length ||
       q.minimum !== minimumOutput ||
       encode64(tx.serializeMessage()) !== q.message

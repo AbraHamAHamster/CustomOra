@@ -2,13 +2,13 @@ import { Connection, PublicKey, VersionedTransaction, Transaction } from '@solan
 import { LAUNCHPAD_PROGRAM, LAUNCHPAD_CONFIG, LAUNCHPAD_PLATFORM } from '@raydium-io/raydium-sdk-v2'
 import bs58 from 'bs58'
 import { Buffer } from 'buffer'
-import { assemble, type Spec } from '../src/chain/assemble'
+import { assemble, priorityFee, type Spec } from '../src/chain/assemble'
 import { initial, issues, metadataIssues, parseSol, type Launch } from '../src/model'
 import { validMint, validSignature } from '../src/launchRegistry'
 import { decode64, proofMessage, type Intent, type Progress, type Quote } from '../src/launchApi'
 import { mainnetGenesis, verifiedReceipt } from './launches'
 import type { Publisher } from './pinata'
-import { RpcUnavailable } from './rpc'
+import { RpcUnavailable, SubmissionRejected, chainReason } from './rpc'
 import type { Job, Store } from './store'
 
 export class Refusal extends Error {}
@@ -163,7 +163,10 @@ export class LaunchEngine {
     await this.mainnet()
     const { spec, step, uri } = body
     const accounts = spec.d.protocol === 'raydium' ? await rayAccounts(this.rpc) : []
-    const { blockhash, lastValidBlockHeight } = await this.rpc.getLatestBlockhash('confirmed')
+    const {
+      context,
+      value: { blockhash, lastValidBlockHeight },
+    } = await this.rpc.getLatestBlockhashAndContext('confirmed')
     const { transactions, minimumOutput } = await assemble({ ...spec, accounts, uri, blockhash })
     check(transactions.length === body.steps, 'Launch steps changed. Please review the plan.')
     const tx = transactions[step]
@@ -173,20 +176,21 @@ export class LaunchEngine {
       this.rpc.getFeeForMessage(message, 'confirmed'),
       this.rpc.simulateTransaction(new VersionedTransaction(message), {
         sigVerify: false,
+        minContextSlot: context.slot,
         commitment: 'confirmed',
         accounts: { addresses: [spec.creator], encoding: 'base64' },
       }),
     ])
     const after = sim.value.accounts?.[0]?.lamports
-    check(
-      !sim.value.err && after != null && fee.value != null,
-      'Simulation failed. Check your SOL balance, token settings and network. Nothing was submitted.',
-    )
+    check(!sim.value.err, 'Launch check failed. ' + chainReason(sim.value.err) + ' Nothing was submitted.')
+    check(after != null && fee.value != null, 'Solana could not estimate fees. Retry the launch check.')
     const cost = balance - after
-    check(Number.isSafeInteger(cost) && cost >= 0, 'Wallet balance changed. Refresh the simulation.')
+    check(Number.isSafeInteger(cost) && cost >= 0, 'Wallet balance changed. Retry the launch check.')
     const quote = {
       blockhash,
       validUntil: lastValidBlockHeight,
+      minContextSlot: context.slot,
+      priority: priorityFee,
       message: tx.serializeMessage().toString('base64'),
       accounts,
       uri,
@@ -219,20 +223,38 @@ export class LaunchEngine {
     )
     await this.mainnet()
     check(
-      (await this.rpc.getBlockHeight('confirmed')) < q.validUntil - 4,
-      'Quote expired. Get a new simulation.',
+      (await this.rpc.getBlockHeight({ commitment: 'confirmed', minContextSlot: q.minContextSlot })) <
+        q.validUntil - 15,
+      'Approval expired. Request a fresh approval. Nothing was submitted.',
     )
     const signature = bs58.encode(tx.signature!)
     // Reserve the exact signature before broadcasting, including if the RPC times out.
-    const next = await this.save(id, revision, { ...body, phase: 'pending', signature })
+    const pending: Job = { ...body, phase: 'pending', signature, error: undefined }
+    const next = await this.save(id, revision, pending)
     try {
-      await this.rpc.sendRawTransaction(wire, {
+      const accepted = await this.rpc.sendRawTransaction(wire, {
         skipPreflight: false,
         preflightCommitment: 'confirmed',
-        maxRetries: 4,
+        minContextSlot: q.minContextSlot,
+        // Ask this verified node to forward the SAME approved signature
+        // through its validity window, without creating another submission.
+        maxRetries: 30,
       })
-    } catch {
-      // An ambiguous transport error must never cause a second launch.
+      if (accepted !== signature) throw Error('Unexpected receipt')
+    } catch (error) {
+      if (error instanceof SubmissionRejected)
+        return this.save(id, revision + 1, {
+          ...body,
+          phase: 'ready',
+          quote: undefined,
+          signature: undefined,
+          error: error.message,
+        })
+      // The node may have relayed the wire even if its reply was lost.
+      return this.save(id, revision + 1, {
+        ...pending,
+        error: 'RPC confirmation unavailable. Checking the original signature. Do not sign again.',
+      })
     }
     return next
   }
@@ -256,7 +278,7 @@ export class LaunchEngine {
             phase: 'ready',
             quote: undefined,
             signature: undefined,
-            error: 'Transaction expired without confirmation. Simulate again.',
+            error: 'Transaction expired without confirmation. Retry this step with the same mint.',
           })
       }
       return progress(body)
@@ -267,7 +289,10 @@ export class LaunchEngine {
         phase: 'ready',
         quote: undefined,
         signature: undefined,
-        error: 'Transaction failed on chain. Network fees may have been charged.',
+        error:
+          'Transaction failed on chain. ' +
+          chainReason(status.err) +
+          ' Network fees may have been charged.',
       })
     const tx = await this.rpc.getTransaction(signature, {
       commitment: 'finalized',
@@ -294,8 +319,9 @@ export class LaunchEngine {
         signature: undefined,
         quote: undefined,
         setupSignature: signature,
+        error: undefined,
       })
     }
-    return this.save(id, revision, { ...body, phase: 'done', receipt, quote: undefined })
+    return this.save(id, revision, { ...body, phase: 'done', receipt, quote: undefined, error: undefined })
   }
 }

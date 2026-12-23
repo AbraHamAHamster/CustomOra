@@ -48,13 +48,14 @@ export function launchFixture() {
     blockhash: Keypair.generate().publicKey.toString(),
     lastValidBlockHeight: 200,
   })
+  rpc.getLatestBlockhashAndContext = async () => ({ context, value: await rpc.getLatestBlockhash() })
   rpc.getBlockHeight = async () => 100
   let creator = ''
   rpc.getBalance = async (address) => {
     creator ||= address.toBase58()
     return address.toBase58() === creator ? 2e9 : 0
   }
-  rpc.getFeeForMessage = async () => ({ context, value: 10000 })
+  rpc.getFeeForMessage = async () => ({ context, value: 25000 })
   rpc.simulateTransaction = async () => ({
     context,
     value: {
@@ -62,7 +63,7 @@ export function launchFixture() {
       logs: [],
       accounts: [
         {
-          lamports: 1.95e9,
+          lamports: 1.85e9,
           owner: PublicKey.default.toString(),
           data: [],
           executable: false,

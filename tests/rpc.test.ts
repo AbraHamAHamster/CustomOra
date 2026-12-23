@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { mainnetConnection } from '../server/rpc'
+import { mainnetConnection, SubmissionRejected } from '../server/rpc'
 import { mainnetGenesis } from '../server/launches'
 function fakeRpc(respond: (host: string, method: string) => unknown, dedicated?: string) {
   const calls: string[] = []
@@ -58,4 +58,39 @@ test('a lost send response is not broadcast a second time', async () => {
     'api.mainnet.solana.com getGenesisHash',
     'api.mainnet.solana.com sendTransaction',
   ])
+})
+test('explicit submission failures are distinguishable from lost replies without leaking provider details', async () => {
+  for (const [failure, expected] of [
+    ['access', /403/],
+    ['limit', /rate limit/],
+    ['rent', /Add SOL/],
+    ['custom', /instruction 4 .*6012/],
+    ['expired', /blockhash expired/],
+  ] as const) {
+    const rpc = mainnetConnection('https://private.invalid/secret', async (_url, init) => {
+      const { method, id } = JSON.parse(String(init?.body))
+      if (method === 'getGenesisHash') return Response.json({ jsonrpc: '2.0', id, result: mainnetGenesis })
+      if (failure === 'access' || failure === 'limit')
+        return new Response('sensitive', { status: failure === 'access' ? 403 : 429 })
+      const err =
+        failure === 'rent'
+          ? { InsufficientFundsForRent: { account_index: 0 } }
+          : failure === 'custom'
+            ? { InstructionError: [3, { Custom: 6012 }] }
+            : 'BlockhashNotFound'
+      return Response.json({
+        jsonrpc: '2.0',
+        id,
+        error: { code: -32002, message: 'private provider details', data: { err, logs: ['secret'] } },
+      })
+    })
+    await rpc.getGenesisHash()
+    await assert.rejects(
+      rpc.sendRawTransaction(Buffer.from('offline test')),
+      (e) =>
+        e instanceof SubmissionRejected &&
+        expected.test(e.message) &&
+        !/secret|sensitive|private/.test(e.message),
+    )
+  }
 })

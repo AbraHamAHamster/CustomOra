@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { ArrowUpRight, CheckCircle2, LoaderCircle, ShieldCheck, TriangleAlert, Wallet } from 'lucide-react'
+import { ArrowUpRight, CheckCircle2, LoaderCircle, TriangleAlert, Wallet } from 'lucide-react'
 import { protocols, format, sol, type Launch } from './model'
 import { callLaunch, LaunchRefusal } from './launchClient'
 import { type Availability, type Intent, type Progress, type Quote } from './launchApi'
@@ -42,18 +42,17 @@ export function Mainnet({
   const [quote, setQuote] = useState<Quote>()
   const [busy, setBusy] = useState('Checking this device…')
   const [error, setError] = useState('')
-  const [consent, setConsent] = useState(false)
+  const quotedAt = useRef(0)
   const controller = useRef<AbortController | null>(null)
   const { address } = session
   const plan = record?.spec.d ?? d
-  const setStatus = async (p: Progress) => {
-    setPhase(p)
-    setQuote(undefined)
-    if (p.phase === 'done') {
-      await recovery(address, null)
-      refresh()
-    }
-  }
+  const done = phase?.phase === 'done'
+  const waiting = phase?.phase === 'pending' || phase?.phase === 'uploading'
+  const ready = phase?.phase === 'ready'
+  const step = (phase?.step ?? 0) + 1
+  const split = (phase?.steps ?? 0) > 1
+  const setup = split && step === 1
+
   async function run(label: string, fn: (signal: AbortSignal) => Promise<void>) {
     if (controller.current) return
     const task = new AbortController()
@@ -71,12 +70,43 @@ export function Mainnet({
       }
     }
   }
-  const check = (r: Recovery, signal: AbortSignal) =>
-    callLaunch<Progress>('check', { id: r.id }, signal).then(setStatus)
+
+  function clear(r: Recovery) {
+    return recovery(address, r.spec.d.protocol, { remove: r.id })
+  }
+
+  async function prepare(r: Recovery, signal: AbortSignal) {
+    setBusy('Checking the transaction and network fees…')
+    setQuote(undefined)
+    const start = Date.now()
+    const q = await callLaunch<Quote>('quote', { id: r.id }, signal)
+    signal.throwIfAborted()
+    quotedAt.current = start
+    setQuote(q)
+    return q
+  }
+
+  // Resuming an existing mint never requests a wallet signature automatically.
+  async function progress(r: Recovery, next: Progress, signal: AbortSignal) {
+    signal.throwIfAborted()
+    setPhase(next)
+    setQuote(undefined)
+    if (next.phase === 'done') {
+      await clear(r)
+      refresh()
+    } else if (next.phase === 'ready' && service.enabled) {
+      await prepare(r, signal)
+    }
+  }
+
+  async function check(r: Recovery, signal: AbortSignal) {
+    const next = await callLaunch<Progress>('check', { id: r.id }, signal)
+    await progress(r, next, signal)
+  }
   useEffect(() => {
     void run('Checking this device…', async (signal) => {
-      const found = await recovery(address)
-      if (signal.aborted) return
+      const found = await recovery(address, d.protocol)
+      signal.throwIfAborted()
       setRecord(found)
       if (found) await check(found, signal)
     })
@@ -84,19 +114,19 @@ export function Mainnet({
       controller.current?.abort()
       controller.current = null
     }
-  }, [address])
+  }, [address, d.protocol])
   useEffect(() => {
-    if (!record || !['pending', 'uploading'].includes(phase?.phase ?? '')) return
+    if (!record || !waiting) return
     const timer = setInterval(
       () => void run('Checking confirmation…', (signal) => check(record, signal)),
-      5500,
+      4500,
     )
     return () => clearInterval(timer)
-  }, [phase, record])
+  }, [waiting, record])
   function begin() {
-    if (!consent || !service.enabled || !service.storage || record) return
+    if (!service.enabled || !service.storage || record) return
     const storage = service.storage
-    void run('Generating the mint on this device…', async (signal) => {
+    void run('Creating your mint address…', async (signal) => {
       const pixels = await logoPixels(d.image)
       const keys = await work<Signers>(
         { action: 'keys', suffix: d.suffix, meteora: d.protocol === 'meteora' },
@@ -111,68 +141,75 @@ export function Mainnet({
       }
       const next = { id: crypto.randomUUID(), keys, spec }
       const intent: Intent = { ...spec, id: next.id, storage, issued: Date.now(), pixels }
-      setBusy('Approve the upload message in your wallet…')
+      setBusy('Sign the free upload message in your wallet…')
       const signature = await authorize(session, intent)
       signal.throwIfAborted()
-      await recovery(address, next)
+      await recovery(address, d.protocol, next)
       setRecord(next)
       refresh()
-      setBusy('Publishing metadata and preparing the launch…')
+      setBusy('Publishing your token details…')
+      let p: Progress
       try {
-        const p = await callLaunch<Progress>('begin', { intent, signature }, signal)
-        await setStatus(p)
+        p = await callLaunch<Progress>('begin', { intent, signature }, signal)
       } catch (e) {
-        // Never discard signing keys after a timeout or a potentially accepted request.
+        // A timeout can hide a successful upload. Keep its recovery keys.
         if (e instanceof LaunchRefusal && !signal.aborted) {
           try {
-            await check(next, signal)
+            const status = await callLaunch<Progress>('check', { id: next.id }, signal)
+            setPhase(status)
           } catch (statusError) {
             if (
               statusError instanceof LaunchRefusal &&
               statusError.message === 'No pending launch found.'
             ) {
-              await recovery(address, null)
+              await clear(next)
               setRecord(undefined)
-              setConsent(false)
               refresh()
             }
           }
         }
         throw e
       }
-    })
-  }
-  function simulate() {
-    if (!record) return
-    setQuote(undefined)
-    void run('Simulating on Solana mainnet…', async (signal) => {
-      const next = await callLaunch<Quote>('quote', { id: record.id }, signal)
-      setQuote(next)
+      await progress(next, p, signal)
     })
   }
   function sign() {
-    if (!record || !quote) return
-    void run('Verifying instructions and requesting wallet approval…', async (signal) => {
-      const wire = await approve(session, record, quote, signal)
+    if (!record || !quote || !ready || !service.enabled) return
+    void run('Checking the instructions for your wallet…', async (signal) => {
+      let terms = quote
+      const age = Date.now() - quotedAt.current
+      if (age > 25000 || age < 0) {
+        terms = await prepare(record, signal)
+        if (
+          terms.cost !== quote.cost ||
+          terms.fee !== quote.fee ||
+          terms.minimum !== quote.minimum ||
+          terms.step !== quote.step ||
+          terms.steps !== quote.steps ||
+          terms.uri !== quote.uri
+        )
+          throw Error('Your launch estimate changed. Check the updated amounts before approving.')
+      }
+      setBusy('Review the transaction in your wallet…')
+      const wire = await approve(session, record, terms, signal)
       signal.throwIfAborted()
-      setBusy('Sending signed transaction…')
+      setBusy('Sending your transaction to Solana…')
       setQuote(undefined)
+      let result: Progress
       try {
-        await setStatus(await callLaunch<Progress>('submit', { id: record.id, wire }, signal))
+        result = await callLaunch<Progress>('submit', { id: record.id, wire }, signal)
       } catch (e) {
+        // Require a server status check before a new wallet request.
         setPhase(undefined)
         throw e
       }
+      if (result.phase === 'ready' && result.error) setPhase(result)
+      else await progress(record, result, signal)
     })
   }
-  const done = phase?.phase === 'done'
-  const waiting = phase?.phase === 'pending' || phase?.phase === 'uploading'
-  const ready = phase?.phase === 'ready'
-  const step = phase ? phase.step + 1 : 1
-  const split = (phase?.steps ?? 0) > 1
-  const setup = split && step === 1
-  const cancel = async () => {
+  async function cancel() {
     if (
+      !record ||
       busy ||
       waiting ||
       !confirm(
@@ -180,22 +217,35 @@ export function Mainnet({
       )
     )
       return
-    await recovery(address, null)
+    await clear(record)
     refresh()
     close()
   }
+  const stage = done ? 3 : !record ? 0 : waiting && phase?.phase === 'pending' && !setup ? 2 : 1
+  const previousFailure = phase?.error?.includes('expired without confirmation')
+    ? 'The last transaction expired. You can retry this step with the same mint.'
+    : phase?.error
   return (
     <div className="stack launch-flow">
       <div className="launch-network">
         <span />
         Solana mainnet · Real SOL
       </div>
-      <h3>
-        {plan.name} · ${plan.symbol}
-      </h3>
-      <p>
-        {protocols[plan.protocol]} · {format(plan.supply)} tokens · {plan.target} SOL migration
-      </p>
+      <div>
+        <h3>
+          {plan.name} · ${plan.symbol}
+        </h3>
+        <p>
+          {protocols[plan.protocol]} · {format(plan.supply)} tokens · {plan.target} SOL migration
+        </p>
+      </div>
+      <ol className="launch-stages" aria-label="Launch progress">
+        {['Token details', 'Wallet approval', 'Confirmation'].map((label, i) => (
+          <li key={label} aria-current={stage === i ? 'step' : undefined} data-complete={stage > i}>
+            {label}
+          </li>
+        ))}
+      </ol>
       <div className="details">
         <div>
           Wallet
@@ -204,27 +254,27 @@ export function Mainnet({
           </strong>
         </div>
         <div>
-          Creator buy<strong>{plan.buy || '0'} SOL</strong>
-        </div>
-        <div>
-          Sale share of unlocked supply<strong>{plan.sell}%</strong>
-        </div>
-        <div>
-          Vested supply<strong>{plan.lock}%</strong>
+          {setup ? 'Creator buy in step 2' : 'Creator buy'}
+          <strong>{plan.buy || '0'} SOL</strong>
         </div>
         {quote && (
           <>
-            <div>
-              Estimated wallet cost, this step<strong>{amount(quote.cost)}</strong>
-            </div>
-            <div>
-              Network fee included<strong>{amount(quote.fee)}</strong>
-            </div>
             {!setup && quote.minimum !== '0' && (
               <div>
                 Minimum tokens · 1% slippage<strong>{format(Number(quote.minimum) / 1e6, 6)}</strong>
               </div>
             )}
+            <div>
+              Network fee<strong>{amount(quote.fee)}</strong>
+            </div>
+            {!!quote.priority && (
+              <div>
+                Of which priority fee<strong>{amount(quote.priority)}</strong>
+              </div>
+            )}
+            <div className="launch-total">
+              Estimated total this step<strong>{amount(quote.cost)}</strong>
+            </div>
           </>
         )}
       </div>
@@ -239,105 +289,99 @@ export function Mainnet({
         <>
           {plan.suffix && (
             <p>
-              Finding a mint ending in <strong>ora</strong> can take a few minutes. Turn it off in Advanced
-              settings for a faster launch.
+              Your browser will find a mint ending in <strong>ora</strong>. This can take a few minutes.
             </p>
           )}
           <p>
-            Sign a message to approve the public upload. This costs no SOL. You’ll review the network
-            simulation before any payment.
+            Sign a free message to publish your logo and token details on{' '}
+            {service.storage === 'pinata' ? 'IPFS via Pinata' : 'Customora Cloud'}. They may stay public if
+            you cancel. You’ll see costs before approving any payment.
           </p>
-          {plan.protocol === 'meteora' && (
-            <p>
-              Some launches use two transactions. If the second fails, setup costs remain. Resume on this
-              device with the same wallet.
-            </p>
-          )}
-          <label className="launch-consent">
-            <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />I
-            agree to publish my logo and token details on{' '}
-            {service.storage === 'pinata' ? 'IPFS via Pinata' : 'Customora Cloud'}. They may remain public
-            even if I cancel.
-          </label>
-          <button className="primary" disabled={!consent || !service.enabled} onClick={begin}>
+          <button className="primary" disabled={!service.enabled} onClick={begin}>
             <Wallet size={17} />
-            Authorize public upload
+            Approve public upload
           </button>
         </>
       )}
-      {ready && (
+      {ready && !busy && (
         <>
-          <strong>
-            {split ? 'Step ' + step + ' of 2 · ' : ''}
-            {setup ? 'Create Meteora configuration' : 'Create token and pool'}
-          </strong>
-          {setup && (
-            <p>
-              This setup costs real SOL. A separate approval creates your token. Keep this browser’s
-              storage until both steps finish.
-            </p>
-          )}
+          {split &&
+            (setup ? (
+              <p>
+                <strong>1 of 2 · Meteora setup</strong>
+                <br />
+                Setup costs SOL even if you stop here. A second approval creates your token and pool and
+                includes any creator buy.
+              </p>
+            ) : (
+              <p>
+                <strong>2 of 2 · Create token and pool</strong>
+                <br />
+                Setup is confirmed. You won’t pay for it again.
+              </p>
+            ))}
           {quote && (
-            <p>
-              Fees and account rent are estimates. Check the wallet’s balance changes before signing.
-              Approval sends this transaction to mainnet.
-            </p>
+            <p>Review the account changes in your wallet. Signing sends this transaction to mainnet.</p>
           )}
-          {quote && (
-            <button disabled={!!busy} className="primary" onClick={sign}>
-              <Wallet size={16} />
-              {setup ? 'Approve and send setup' : 'Approve and launch'}
-            </button>
-          )}
-          <button disabled={!!busy} className={quote ? 'secondary' : 'primary'} onClick={simulate}>
-            <ShieldCheck size={16} />
-            {quote ? 'Refresh simulation' : 'Simulate transaction'}
-          </button>
         </>
       )}
       {waiting && (
-        <p>
+        <p role="status">
           {phase?.phase === 'pending'
-            ? 'Waiting for Solana finalization. No need to resubmit.'
+            ? 'Waiting for Solana finalization. Keep this tab open. No need to resubmit.'
             : 'Preparing your public token profile…'}
         </p>
       )}
       {done && (
-        <div className="check">
-          <CheckCircle2 size={17} />
-          Launch finalized and added to Explore.
-        </div>
+        <>
+          <div className="check">
+            <CheckCircle2 size={17} />
+            Launch finalized and added to Explore.
+          </div>
+          <a className="primary" href={phase?.receipt ? '/token/' + phase.receipt.mint : '/explore'}>
+            {phase?.receipt ? 'View token page' : 'Explore tokens'} <ArrowUpRight size={16} />
+          </a>
+        </>
       )}
-      {done && (
-        <a className="primary" href={phase?.receipt ? '/token/' + phase.receipt.mint : '/explore'}>
-          {phase?.receipt ? 'View token page' : 'Explore tokens'} <ArrowUpRight size={16} />
-        </a>
-      )}
-      {busy && (
+      {busy && !waiting && (
         <p role="status" className="row">
           <LoaderCircle className="spin" size={16} />
           {busy}
         </p>
       )}
-      {(error || (!quote && phase?.error)) && (
+      {(error || (previousFailure && !busy)) && (
         <div className="alert" role="alert">
           <TriangleAlert size={16} />
-          {error || phase?.error}
+          {error || previousFailure}
         </div>
       )}
-      {!done && !busy && record && (
+      {record && !busy && !done && !waiting && (
         <>
-          <button
-            className="text-button"
-            onClick={() => void run('Checking status…', (signal) => check(record, signal))}
-          >
-            Check status
-          </button>
-          {!waiting && (
+          {ready && quote ? (
+            <button className="primary" disabled={!service.enabled} onClick={sign}>
+              <Wallet size={16} />
+              {setup ? 'Approve setup' : 'Launch token'}
+            </button>
+          ) : (
+            phase?.phase !== 'failed' && (
+              <button
+                className="primary"
+                onClick={() => void run('Checking your launch…', (signal) => check(record, signal))}
+              >
+                {ready ? 'Retry launch check' : 'Check launch status'}
+              </button>
+            )
+          )}
+          <details className="launch-options">
+            <summary>Recovery options</summary>
+            <p>
+              Keep this record to resume on this browser with the same wallet. Removing it permanently
+              loses access to this mint.
+            </p>
             <button className="text-button forget-launch" onClick={() => void cancel()}>
               Remove recovery record
             </button>
-          )}
+          </details>
         </>
       )}
     </div>

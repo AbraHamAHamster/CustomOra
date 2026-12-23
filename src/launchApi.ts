@@ -14,6 +14,8 @@ export type Quote = {
   cost: number
   fee: number
   validUntil: number
+  minContextSlot: number
+  priority: number
 }
 export type Progress = {
   phase: 'ready' | 'pending' | 'done' | 'failed' | 'uploading'

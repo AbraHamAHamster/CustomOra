@@ -2,6 +2,7 @@ import type { Wallet, WalletAccount } from '@wallet-standard/base'
 import bs58 from 'bs58'
 import { type Intent, type Quote, decode64, encode64, proofMessage } from './launchApi'
 import type { Spec } from './chain/assemble'
+import type { Protocol } from './model'
 import type { Signers } from './chain/verify.worker'
 
 export type Session = { wallet: Wallet; address: string }
@@ -42,7 +43,7 @@ export async function authorize(session: Session, i: Intent) {
 export function work<T>(data: object, signal: AbortSignal, progress?: (n: number) => void) {
   return new Promise<T>((resolve, reject) => {
     signal.throwIfAborted()
-    const worker = new Worker('/sdk/live.js')
+    const worker = new Worker('/sdk/live.js?v=2')
     const stop = () => {
       worker.terminate()
       signal.removeEventListener('abort', abort)
@@ -88,7 +89,11 @@ export async function approve(session: Session, record: Recovery, quote: Quote, 
 
 // IndexedDB stores non-exportable mint/config CryptoKeys by structured clone.
 // Never store a wallet key, signed wire transaction or plaintext secret.
-export async function recovery(address: string, update?: Recovery | null): Promise<Recovery | undefined> {
+export async function recovery(
+  address: string,
+  protocol: Protocol,
+  update?: Recovery | { remove: string },
+): Promise<Recovery | undefined> {
   const db = await new Promise<IDBDatabase>((resolve, reject) => {
     const req = indexedDB.open('customora.pending', 1)
     req.onupgradeneeded = () => req.result.createObjectStore('launch')
@@ -99,10 +104,30 @@ export async function recovery(address: string, update?: Recovery | null): Promi
     return await new Promise<Recovery | undefined>((resolve, reject) => {
       const tx = db.transaction('launch', update === undefined ? 'readonly' : 'readwrite')
       const store = tx.objectStore('launch')
-      if (update === null) store.delete(address)
-      else if (update) store.add(update, address)
-      const get = store.get(address)
-      tx.oncomplete = () => resolve(get.result)
+      // The original app keyed pending jobs only by wallet. Keep those records
+      // readable and never overwrite or delete a job from another venue or tab.
+      const slot = address + '/' + protocol
+      const legacy = store.get(address)
+      const current = store.get(slot)
+      let result: Recovery | undefined
+      current.onsuccess = () => {
+        const old = legacy.result as Recovery | undefined
+        const key = old?.spec.d.protocol === protocol ? address : slot
+        result = key === address ? old : current.result
+        if (update === undefined) return
+        if ('remove' in update) {
+          if (result?.id === update.remove) {
+            store.delete(key)
+            result = undefined
+          }
+        } else if (result || update.spec.d.protocol !== protocol || update.spec.creator !== address) {
+          tx.abort()
+        } else {
+          store.add(update, slot)
+          result = update
+        }
+      }
+      tx.oncomplete = () => resolve(result)
       tx.onabort = () =>
         reject(Error('Could not save recovery keys. Check storage or resume the other tab.'))
     })
