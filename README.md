@@ -37,7 +37,7 @@ Launchpad (`/launchpad`) starts with Standard. Direct links can select a platfor
 
 ## Transfer tax
 
-On Meteora, set **Transfer tax** below **Creator buy**. All presets start at **0%**. A positive rate in steps of 0.01% up to **5%** creates a Token-2022 mint with an immutable rate. Turn off low float and hooks to use it. Raydium stays at 0% because the current [platform configuration](https://docs.raydium.io/products/launchlab/platform-config#token-2022-transfer-fee-authorities) cannot guarantee creator withdrawal with an immutable rate.
+On Meteora, choose a **Transfer tax** below **Creator buy**. Use the percentage dropdown for exact 0.5% steps, or the slider for finer adjustments. All presets start at **0%**. A positive rate in steps of 0.01% up to **5%** creates a Token-2022 mint with an immutable rate. Turn off low float and hooks to use it. Raydium stays at 0% because the current [platform configuration](https://docs.raydium.io/products/launchlab/platform-config#token-2022-transfer-fee-authorities) cannot guarantee creator withdrawal with an immutable rate.
 
 At 5%, sending 100 tokens credits 95 spendable tokens. Token-2022 withholds 5 on the receiving account. The creator can collect them using compatible Token-2022 withdrawal tools. Customora does not automatically collect or convert them to SOL. Fees round up to the nearest 0.000001 token, which can consume a tiny transfer.
 

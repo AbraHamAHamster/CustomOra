@@ -31,6 +31,8 @@ import {
   allocation,
 } from './model'
 
+const taxPresets = Array.from({ length: MAX_TAX_BPS / 50 + 1 }, (_, i) => i * 50)
+
 function Range({
   label,
   min,
@@ -147,6 +149,8 @@ export function Settings({ d, model, update, reset, errors, feed }: Props) {
   const bps =
     Number.isInteger(d.taxBps) && (d.taxBps ?? 0) > 0 && (d.taxBps ?? 0) <= MAX_TAX_BPS ? d.taxBps! : 0
   const taxDisabled = ray || !!d.lock || hookEnabled
+  // Preserve the exact rate when the slider or a saved draft is between presets.
+  const taxOptions = taxPresets.includes(bps) ? taxPresets : [...taxPresets, bps].sort((a, b) => a - b)
   const quote = model ? buyQuote(d, model) : null
   const choose = (protocol: Protocol) => {
     if (d.protocol === protocol) return
@@ -478,7 +482,22 @@ export function Settings({ d, model, update, reset, errors, feed }: Props) {
                 Use Meteora ↗
               </button>
             ) : (
-              <strong>{bps / 100}%</strong>
+              <div className="tax-preset">
+                <select
+                  aria-label="Transfer tax preset"
+                  aria-describedby="tax-note"
+                  value={bps}
+                  disabled={taxDisabled}
+                  onChange={(e) => update({ taxBps: Number(e.currentTarget.value) })}
+                >
+                  {taxOptions.map((rate) => (
+                    <option key={rate} value={rate}>
+                      {rate / 100}%
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown size={15} aria-hidden="true" />
+              </div>
             )}
           </div>
           <input
