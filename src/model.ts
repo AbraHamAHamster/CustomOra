@@ -292,3 +292,12 @@ export const compact = (n: number) =>
       : n >= 1e3
         ? format(n / 1e3) + 'K'
         : format(n, 4)
+
+// Keep migration costs out of curve pricing. DBC removes its liquidity fee
+// proportionally, then scales the SOL side to the tokens DAMM v2 receives.
+// Mirror the SDK constant here to avoid loading the SDK on the main thread.
+export const DBC_MIGRATION_FEE_BPS = 20
+export function pairedSol(d: Launch, model: Model) {
+  if (d.protocol === 'raydium') return model.net
+  return model.net * (1 - DBC_MIGRATION_FEE_BPS / 10000) * (1 - (d.taxBps ?? 0) / 10000)
+}

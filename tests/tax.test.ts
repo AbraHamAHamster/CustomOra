@@ -3,13 +3,25 @@ import assert from 'node:assert/strict'
 import { Keypair } from '@solana/web3.js'
 import { calculateFee } from '@solana/spl-token'
 import {
+  PROTOCOL_LIQUIDITY_MIGRATION_FEE_BPS,
   TokenType,
   MigrationFeeOption,
   TransferFeeWithheldAuthority,
   MigratedTransferFeeAuthorityOption,
 } from '@meteora-ag/dynamic-bonding-curve-sdk'
 import bs58 from 'bs58'
-import { initial, isStandard, issues, plan, transferTax, buyQuote, curve, standard } from '../src/model'
+import {
+  DBC_MIGRATION_FEE_BPS,
+  pairedSol,
+  initial,
+  isStandard,
+  issues,
+  plan,
+  transferTax,
+  buyQuote,
+  curve,
+  standard,
+} from '../src/model'
 import { meteoraConfig, checkMeteora } from '../src/chain/meteora'
 import { launchPresets, withPreset } from '../src/presets'
 import { parseRegistry } from '../src/launchRegistry'
@@ -90,4 +102,19 @@ test('registry and market data preserve only supported tax rates', () => {
   assert.throws(() => read(1, 'raydium'))
   assert.equal(applyQuotes(read(500), [])[0].taxBps, 500)
   assert.equal(read(undefined)[0].taxBps, undefined)
+})
+
+test('paired SOL matches DBC migration after protocol and transfer fees', () => {
+  assert.equal(DBC_MIGRATION_FEE_BPS, PROTOCOL_LIQUIDITY_MIGRATION_FEE_BPS)
+  for (const [taxBps, expected] of [
+    [0, 79.84],
+    [1, 79.832016],
+    [250, 77.844],
+    [500, 75.848],
+  ]) {
+    const d = { ...initial, taxBps }
+    assert.ok(Math.abs(pairedSol(d, curve(d)!) - expected) < 1e-9)
+  }
+  const ray = { ...initial, protocol: 'raydium' as const }
+  assert.equal(pairedSol(ray, curve(ray)!), curve(ray)!.net)
 })

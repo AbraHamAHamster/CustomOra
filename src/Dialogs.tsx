@@ -354,7 +354,7 @@ export function Review({
           </strong>
         </div>
         <div>
-          Pool allocation
+          {d.protocol === 'meteora' ? 'Pool before fees' : 'Pool allocation'}
           <strong>
             {format(pool)}% · {format((d.supply * pool) / 100, 4)} tokens
           </strong>

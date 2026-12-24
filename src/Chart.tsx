@@ -1,6 +1,15 @@
 import { useState, useRef, useLayoutEffect, useId } from 'react'
 import { ChartSpline, ChevronDown, Maximize2, Flag, ChartPie, Info } from 'lucide-react'
-import { compact, format, small, type Model, type Launch, allocation } from './model'
+import {
+  compact,
+  format,
+  small,
+  pairedSol,
+  DBC_MIGRATION_FEE_BPS,
+  type Model,
+  type Launch,
+  allocation,
+} from './model'
 
 export function Tip({ text }: { text: string }) {
   return (
@@ -280,10 +289,16 @@ export function Preview({
         <div>
           <span>
             Pool reserve{' '}
-            <Tip text="Estimated paired SOL after migration fees and transfer tax. Any excess goes to the protocol. Final liquidity depends on sales, fees, and rounding." />
+            <Tip
+              text={
+                d.protocol === 'meteora'
+                  ? `Estimated paired SOL after Meteora’s ${DBC_MIGRATION_FEE_BPS / 100}% migration fee${d.taxBps ? ' and transfer tax' : ''}. The protocol receives any excess. Rounding can affect the final amount.`
+                  : 'Estimated paired SOL after the Raydium migration fee. Rounding can affect the final amount.'
+              }
+            />
           </span>
           <strong>
-            {model ? format(model.net * (1 - (d.taxBps ?? 0) / 10000)) : '—'} <small>SOL</small>
+            {model ? format(pairedSol(d, model), 3) : '—'} <small>SOL</small>
           </strong>
         </div>
       </div>
@@ -295,7 +310,11 @@ export function Allocation({ d }: { d: Launch }) {
   const { sale, pool, locked } = allocation(d)
   const parts = [
     { label: 'Bonding curve', value: sale, color: 'var(--accent)' },
-    { label: 'Liquidity pool', value: pool, color: 'var(--sand)' },
+    {
+      label: d.protocol === 'meteora' ? 'Pool before fees' : 'Liquidity pool',
+      value: pool,
+      color: 'var(--sand)',
+    },
     { label: 'Vested tokens', value: locked, color: '#8f8b97' },
   ].filter((p) => p.value)
   return (

@@ -41,7 +41,7 @@ On Meteora, set **Transfer tax** below **Creator buy**. All presets start at **0
 
 At 5%, sending 100 tokens credits 95 spendable tokens. Token-2022 withholds 5 on the receiving account. The creator can collect them using compatible Token-2022 withdrawal tools. Customora does not automatically collect or convert them to SOL. Fees round up to the nearest 0.000001 token, which can consume a tiny transfer.
 
-The same rate applies to each token transfer, including the creator buy, swaps and transfers after migration. Trading fees are separate. The creator buy minimum accounts for tax before applying slippage. The migration target is unchanged, but DAMM v2 receives fewer tokens and proportionally less SOL. The remaining SOL goes to the protocol. Review wallet and exchange support for Token-2022 before launching.
+The same rate applies to each token transfer, including the creator buy, swaps and transfers after migration. Trading fees are separate. The creator buy minimum accounts for tax before applying slippage. The migration target is unchanged, but DAMM v2 receives fewer tokens and proportionally less SOL. For an 80 SOL target with 5% tax, about 75.848 SOL reaches the pool after the 0.2% protocol migration fee and the tax adjustment. The remaining SOL goes to the protocol. Review wallet and exchange support for Token-2022 before launching.
 
 ## Explore tokens
 
