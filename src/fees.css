@@ -1,7 +1,4 @@
 /* Keep the claim route accessible beside Launchpad at every width. */
-.top nav .draft-prefix {
-  margin-right: -6px;
-}
 @media (min-width: 1001px) and (max-width: 1170px) {
   .top nav {
     gap: 18px;

@@ -280,8 +280,10 @@ function App() {
               onClick={() => show('drafts')}
               aria-label={'My drafts' + (drafts.length ? ' ' + drafts.length : '')}
             >
-              <span className="draft-prefix">My&nbsp;</span>
-              <span className="draft-nav">drafts</span>
+              <span>
+                <span className="draft-prefix">My </span>
+                <span className="draft-nav">drafts</span>
+              </span>
               {drafts.length > 0 && <i>{drafts.length}</i>}
             </button>
             <button onClick={() => show('guide')}>
