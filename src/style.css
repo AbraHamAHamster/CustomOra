@@ -1926,6 +1926,37 @@ dialog[open],
   font-weight: 400;
   color: #aaa8a6;
 }
+.transfer-tax strong,
+.transfer-tax button,
+.tax-split span:last-child {
+  color: var(--accent);
+}
+.transfer-tax strong {
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+.transfer-tax button {
+  font-size: 12px;
+}
+.transfer-tax input[type='range'] {
+  margin-top: 12px;
+}
+.transfer-tax input:disabled,
+.switch:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+.tax-split {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 9px;
+  margin-top: 12px;
+  background: #ff8b460d;
+  border-radius: 8px;
+  font-size: 12px;
+  padding: 10px;
+  font-variant-numeric: tabular-nums;
+}
 .vanity {
   display: grid;
   gap: 7px;

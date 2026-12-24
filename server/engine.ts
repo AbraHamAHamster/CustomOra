@@ -27,9 +27,9 @@ export function validateIntent(i: Intent) {
     d &&
       Object.keys(d).every((k) => Object.hasOwn(initial, k) || k === 'twitter' || k === 'telegram') &&
       [d.twitter, d.telegram].every((v) => v === undefined || typeof v === 'string') &&
-      Object.entries(initial).every(
-        ([k, v]) => Object.hasOwn(d, k) && typeof d[k as keyof Launch] === typeof v,
-      ),
+      Object.entries(initial)
+        .filter(([k]) => k !== 'taxBps')
+        .every(([k, v]) => Object.hasOwn(d, k) && typeof d[k as keyof Launch] === typeof v),
     'Invalid launch plan.',
   )
   check(
@@ -39,7 +39,7 @@ export function validateIntent(i: Intent) {
       d.website.length <= 200 &&
       d.buy.length <= 21 &&
       !/[\p{Cc}\p{Cf}]/u.test(d.name),
-    'Use a standard SPL token and a valid token name.',
+    'Remove custom hooks and check the token details.',
   )
   const problems = [...issues(d), ...metadataIssues(d)]
   check(!problems.length, problems[0])
@@ -306,6 +306,7 @@ export class LaunchEngine {
         name: spec.d.name.trim(),
         symbol: spec.d.symbol,
         supply: spec.d.supply,
+        taxBps: spec.d.taxBps,
         poolMessage: quote.message,
       },
       signature,

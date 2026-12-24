@@ -18,6 +18,7 @@ export interface Launch {
   lock: number // percent of full supply
   buy: string // SOL text, parsed to integer lamports
   suffix: 'ora' | ''
+  taxBps?: number // optional for existing signed recovery records and saved drafts
   hook: string
 }
 export const initial: Launch = {
@@ -33,6 +34,7 @@ export const initial: Launch = {
   bend: 0,
   target: 80,
   lock: 0,
+  taxBps: 0,
   hook: '',
   buy: '',
   suffix: 'ora',
@@ -43,10 +45,11 @@ export const standard = {
   bend: 0,
   target: 80,
   lock: 0,
+  taxBps: 0,
   hook: '',
 }
 export const isStandard = (d: Launch) =>
-  d.shape === 'Balanced' && d.sell === 80 && !d.lock && d.target === 80 && !d.bend && !d.hook
+  d.shape === 'Balanced' && d.sell === 80 && !d.lock && d.target === 80 && !d.bend && !d.hook && !d.taxBps
 export const protocols = { meteora: 'Meteora DBC', raydium: 'Raydium LaunchLab' }
 export const destinations = { meteora: 'DAMM v2', raydium: 'Raydium CPMM' }
 export const decimals = 6
@@ -142,9 +145,21 @@ export function curve(d: Launch, limits: Limits = snapshot) {
   return { fdv, reserve, start: fdv(0), end: fdv(sale), net, ...allocation(d) }
 }
 export type Model = NonNullable<ReturnType<typeof curve>>
+export const MAX_TAX_BPS = 500
+export function transferTax(amount: bigint, bps: number = 0) {
+  if (amount < 0n || !Number.isInteger(bps) || bps < 0 || bps > MAX_TAX_BPS)
+    throw Error('Invalid transfer tax.')
+  return (amount * BigInt(bps) + 9999n) / 10000n
+}
 const integer = (n: number, min: number, max: number) => Number.isInteger(n) && n >= min && n <= max
 export function issues(d: Launch, limits: Limits = snapshot): string[] {
   const errors: string[] = []
+  if (d.taxBps !== undefined && !integer(d.taxBps, 0, MAX_TAX_BPS))
+    errors.push('Transfer tax must be between 0% and 5% in whole basis points.')
+  if (d.taxBps && d.protocol !== 'meteora') errors.push('Transfer tax is only available on Meteora.')
+  if (d.taxBps && d.hook) errors.push('Turn off the transfer hook to use transfer tax.')
+  if (d.taxBps && d.protocol === 'meteora' && d.lock)
+    errors.push('Meteora requires low float to be off for transfer tax.')
   if (!integer(d.supply, 100, maxSupply)) errors.push('Enter a whole supply between 100 and 1 trillion.')
   if (!integer(d.target, 30, 250)) errors.push('Set the migration threshold between 30 and 250 SOL.')
   if (!integer(d.lock, 0, 70) || !integer(d.sell, 60, 85)) errors.push('Select a valid supply split.')
@@ -184,6 +199,8 @@ export function issues(d: Launch, limits: Limits = snapshot): string[] {
       errors.push(
         'Creator buy exceeds the concentration or price impact limit. Maximum ' + sol(buy.cap) + ' SOL.',
       )
+    else if (d.taxBps && buy.input > 0n && buy.tokens * 1e6 < 3)
+      errors.push('Increase the creator buy to cover tax and rounding.')
     else if (buy.input > 0n && buy.tokens * 1e6 < 1) errors.push('This buy is below one token base unit.')
   }
   if (!errors.length && !m) errors.push('The migration fee leaves too little SOL for this curve.')

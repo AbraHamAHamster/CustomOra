@@ -264,6 +264,10 @@ function Details({
             <dd>{amount(t.supply)}</dd>
           </div>
           <div>
+            <dt>Transfer tax</dt>
+            <dd>{(t.taxBps ?? 0) / 100}%</dd>
+          </div>
+          <div>
             <dt>Holders</dt>
             <dd>{amount(t.holders)}</dd>
           </div>
@@ -661,6 +665,11 @@ export function Explore({ notice, go }: { notice: (text: string) => void; go: Na
                               <CopyMint mint={t.mint} />
                             </div>
                             <small title={t.name + ' · ' + t.mint}>
+                              {!!t.taxBps && (
+                                <strong style={{ color: 'var(--accent)', whiteSpace: 'nowrap' }}>
+                                  {t.taxBps / 100}% tax
+                                </strong>
+                              )}
                               <code>{shortMint(t.mint)}</code>
                               {t.name.toLowerCase() !== t.symbol.toLowerCase() && <bdi>{t.name}</bdi>}
                             </small>

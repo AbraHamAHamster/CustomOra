@@ -1,5 +1,5 @@
 import bs58 from 'bs58'
-import { maxSupply, type Protocol } from './model'
+import { MAX_TAX_BPS, maxSupply, type Protocol } from './model'
 
 export type LaunchReceipt = {
   protocol: Protocol
@@ -10,6 +10,7 @@ export type LaunchReceipt = {
   name: string
   symbol: string
   supply: number
+  taxBps?: number
 }
 
 export function validMint(id: unknown): id is string {
@@ -40,7 +41,7 @@ export function parseRegistry(data: unknown): LaunchReceipt[] {
   const launches: LaunchReceipt[] = []
   for (const row of header.launches) {
     if (!row || typeof row !== 'object') throw Error('Malformed launch')
-    const { status, protocol, mint, signature, name, symbol, supply, launchedAt } = row
+    const { status, protocol, mint, signature, name, symbol, supply, launchedAt, taxBps } = row
     if (
       status !== 'finalized' ||
       (protocol !== 'meteora' && protocol !== 'raydium') ||
@@ -54,6 +55,11 @@ export function parseRegistry(data: unknown): LaunchReceipt[] {
       !Number.isSafeInteger(supply) ||
       supply < 100 ||
       supply > maxSupply ||
+      (taxBps !== undefined &&
+        (!Number.isInteger(taxBps) ||
+          taxBps < 0 ||
+          taxBps > MAX_TAX_BPS ||
+          (taxBps > 0 && protocol !== 'meteora'))) ||
       !Number.isSafeInteger(launchedAt) ||
       launchedAt < Date.UTC(2020, 0, 1) ||
       launchedAt > Date.now() + 60_000 ||
@@ -63,7 +69,17 @@ export function parseRegistry(data: unknown): LaunchReceipt[] {
       throw Error('Invalid or duplicate launch')
     mints.add(mint)
     signatures.add(signature)
-    launches.push({ status, protocol, mint, signature, name: name.trim(), symbol, supply, launchedAt })
+    launches.push({
+      status,
+      protocol,
+      mint,
+      signature,
+      name: name.trim(),
+      symbol,
+      supply,
+      launchedAt,
+      ...(taxBps ? { taxBps } : {}),
+    })
   }
   return launches.sort((a, b) => b.launchedAt - a.launchedAt)
 }

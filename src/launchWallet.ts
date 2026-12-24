@@ -43,7 +43,7 @@ export async function authorize(session: Session, i: Intent) {
 export function work<T>(data: object, signal: AbortSignal, progress?: (n: number) => void) {
   return new Promise<T>((resolve, reject) => {
     signal.throwIfAborted()
-    const worker = new Worker('/sdk/live.js?v=2')
+    const worker = new Worker('/sdk/live.js?v=3')
     const stop = () => {
       worker.terminate()
       signal.removeEventListener('abort', abort)

@@ -257,11 +257,17 @@ export function Mainnet({
           {setup ? 'Creator buy in step 2' : 'Creator buy'}
           <strong>{plan.buy || '0'} SOL</strong>
         </div>
+        {!!plan.taxBps && (
+          <div>
+            Fixed transfer tax<strong>{plan.taxBps / 100}% · creator can collect</strong>
+          </div>
+        )}
         {quote && (
           <>
             {!setup && quote.minimum !== '0' && (
               <div>
-                Minimum tokens · 1% slippage<strong>{format(Number(quote.minimum) / 1e6, 6)}</strong>
+                Minimum tokens{plan.taxBps ? ' after tax' : ''} · 1% slippage
+                <strong>{format(Number(quote.minimum) / 1e6, 6)}</strong>
               </div>
             )}
             <div>

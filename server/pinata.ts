@@ -48,6 +48,9 @@ export function cloudPublisher(
       name: d.name.trim(),
       symbol: d.symbol,
       description: d.description,
+      ...(d.taxBps
+        ? { attributes: [{ trait_type: 'Fixed transfer tax', value: d.taxBps / 100 + '%' }] }
+        : {}),
       image,
       ...(d.website ? { external_url: d.website } : {}),
       ...(d.twitter || d.telegram
@@ -110,6 +113,9 @@ async function uploadFiles(d: Launch, jwt: string, request: typeof fetch, logo: 
     name: d.name.trim(),
     symbol: d.symbol,
     description: d.description,
+    ...(d.taxBps
+      ? { attributes: [{ trait_type: 'Fixed transfer tax', value: d.taxBps / 100 + '%' }] }
+      : {}),
     image,
     ...(d.website ? { external_url: d.website } : {}),
     ...(d.twitter || d.telegram

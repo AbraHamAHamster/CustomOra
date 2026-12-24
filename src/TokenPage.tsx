@@ -300,6 +300,10 @@ function Trades({
           <p>
             Total supply · {format(t.supply)} {t.symbol}
           </p>
+          <p>
+            Transfer tax · {(t.taxBps ?? 0) / 100}%
+            {t.taxBps ? ' · fixed after migration · creator can collect withheld tokens' : ''}
+          </p>
           {demo ? (
             <p>Sample profile · No real mint or wallet.</p>
           ) : (

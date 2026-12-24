@@ -125,7 +125,9 @@ function App() {
     const next = currentPage()
     const platform = selectedProtocol()
     if (next === '/launchpad' && platform)
-      set((old) => (old.protocol === platform ? old : { ...old, protocol: platform, bend: 0, hook: '' }))
+      set((old) =>
+        old.protocol === platform ? old : { ...old, protocol: platform, bend: 0, taxBps: 0, hook: '' },
+      )
     setPage(next)
     close()
   }
@@ -311,7 +313,7 @@ function App() {
             if (
               (!isStandard(d) || d.protocol !== initial.protocol || d.supply !== initial.supply) &&
               !confirm(
-                `Apply this ${protocols[demo.protocol]} preset? This replaces the supply, curve, migration target and vesting, and clears the transfer hook. Your token details, creator buy and saved drafts will stay intact.`,
+                `Apply this ${protocols[demo.protocol]} preset? This replaces the supply, curve, migration target and vesting, and clears transfer tax and hooks. Your token details, creator buy and saved drafts will stay intact.`,
               )
             )
               return

@@ -7,6 +7,10 @@ import {
   CollectFeeMode,
   MigrationFeeOption,
   MigrationOption,
+  MigratedCollectFeeMode,
+  DammV2DynamicFeeMode,
+  TransferFeeWithheldAuthority,
+  MigratedTransferFeeAuthorityOption,
   TokenType,
   TokenAuthorityOption,
   validateConfigParameters,
@@ -21,7 +25,7 @@ export function meteoraConfig(d: Launch) {
   const { locked } = amounts(d)
   const params: BuildCurveParams = {
     token: {
-      tokenType: d.hook ? TokenType.Token2022 : TokenType.SPLToken,
+      tokenType: d.hook || d.taxBps ? TokenType.Token2022 : TokenType.SPLToken,
       tokenBaseDecimal: decimals,
       tokenQuoteDecimal: 9,
       tokenAuthorityOption: TokenAuthorityOption.Immutable,
@@ -44,7 +48,17 @@ export function meteoraConfig(d: Launch) {
     },
     migration: {
       migrationOption: MigrationOption.MET_DAMM_V2,
-      migrationFeeOption: MigrationFeeOption.FixedBps25,
+      migrationFeeOption: d.taxBps ? MigrationFeeOption.Customizable : MigrationFeeOption.FixedBps25,
+      ...(d.taxBps
+        ? {
+            migratedPoolFee: {
+              collectFeeMode: MigratedCollectFeeMode.Compounding,
+              dynamicFee: DammV2DynamicFeeMode.Disabled,
+              poolFeeBps: 25,
+              compoundingFeeBps: 0,
+            },
+          }
+        : {}),
       migrationFee: { feePercentage: 0, creatorFeePercentage: 0 },
     },
     liquidityDistribution: {
@@ -76,7 +90,16 @@ export function meteoraConfig(d: Launch) {
     config.lockedVesting.amountPerPeriod = new BN(String(locked / 12n))
     config.lockedVesting.cliffUnlockAmount = new BN(String(locked % 12n))
   }
-  return config
+  return {
+    ...config,
+    transferFeeParameters: d.taxBps
+      ? {
+          transferFeeBasisPoints: d.taxBps,
+          withheldAuthority: TransferFeeWithheldAuthority.Creator,
+          migratedTransferFeeAuthorityOption: MigratedTransferFeeAuthorityOption.Immutable,
+        }
+      : null,
+  }
 }
 
 export function checkMeteora(d: Launch) {
@@ -87,6 +110,7 @@ export function checkMeteora(d: Launch) {
   validateConfigParameters(
     { ...config, leftoverReceiver: new PublicKey(WSOL) },
     {
+      transferFeeParameters: config.transferFeeParameters,
       isTransferHook: !!d.hook,
       transferHookProgram,
     },

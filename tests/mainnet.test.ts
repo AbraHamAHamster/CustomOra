@@ -6,11 +6,12 @@ import bs58 from 'bs58'
 import { initial, type Protocol } from '../src/model'
 import { proofMessage, type Intent, encode64 } from '../src/launchApi'
 import { launchFixture } from './launchFixture'
+import { validateIntent } from '../server/engine'
 import { SubmissionRejected } from '../server/rpc'
 import { cloudPublisher, profileUrl } from '../server/pinata'
 import { decode } from 'fast-png'
 
-async function input(protocol: Protocol, buy: string) {
+async function input(protocol: Protocol, buy: string, taxBps = 0) {
   const { privateKey } = generateKeyPairSync('ed25519')
   const payer = Keypair.fromSeed(privateKey.export({ format: 'der', type: 'pkcs8' }).subarray(-32))
   const mint = Keypair.generate(),
@@ -20,7 +21,7 @@ async function input(protocol: Protocol, buy: string) {
     issued: Date.now(),
     pixels: encode64(new Uint8Array(262144)),
     storage: 'cloud',
-    d: { ...initial, protocol, suffix: '', name: 'Moon', symbol: 'MOON', buy },
+    d: { ...initial, protocol, taxBps, suffix: '', name: 'Moon', symbol: 'MOON', buy },
     mint: mint.publicKey.toString(),
     creator: payer.publicKey.toString(),
     config: protocol === 'meteora' ? config.publicKey.toString() : '',
@@ -29,47 +30,78 @@ async function input(protocol: Protocol, buy: string) {
   return { intent, signature, signers: [payer, mint, config] }
 }
 for (const protocol of ['raydium', 'meteora'] as const)
-  for (const buy of ['', '.1']) {
-    test(
-      protocol +
-        (buy ? ' with buy' : ' without buy') +
-        ' checks signatures and lists exactly once after finalization',
-      async () => {
-        const { intent, signature, signers } = await input(protocol, buy)
-        const { id } = intent
-        const { engine, sent, receipts } = launchFixture()
-        const state = await engine.begin(intent, signature)
-        await assert.rejects(engine.begin(intent, signature), /already/)
-        assert.equal(state.steps, protocol === 'meteora' && buy ? 2 : 1)
-        for (let n = 0; n < state.steps; n++) {
-          const q = await engine.quote(id)
-          assert.equal(q.step, n)
-          assert.equal(BigInt(q.minimum) > 0n, !!buy)
-          const tx = Transaction.populate(Message.from(Buffer.from(q.message, 'base64')))
-          const msg = tx.compileMessage()
-          const active = signers.filter((s) =>
-            msg.accountKeys.slice(0, msg.header.numRequiredSignatures).some((k) => k.equals(s.publicKey)),
-          )
-          tx.sign(...active)
-          const wire = tx.serialize()
-          const modified = Buffer.from(wire)
-          modified[1] ^= 1
-          await assert.rejects(engine.submit(id, modified.toString('base64')), /signature/)
-          modified[modified.length - 1] ^= 1
-          await assert.rejects(engine.submit(id, modified.toString('base64')), /changed/)
-          assert.equal(sent.size, n)
-          assert.equal((await engine.submit(id, wire.toString('base64'))).phase, 'pending')
-          await assert.rejects(engine.submit(id, wire.toString('base64')), /current/)
-          assert.equal(sent.size, n + 1)
-          assert.equal(receipts.length, 0)
-          await engine.status(id)
-        }
-        assert.equal((await engine.status(id)).phase, 'done')
-        assert.equal(receipts.length, 1)
-        assert.equal(receipts[0].mint, intent.mint)
-      },
+  for (const taxBps of protocol === 'meteora' ? [0, 500] : [0])
+    for (const buy of ['', '.1']) {
+      test(
+        protocol +
+          (taxBps ? ' with 5% tax' : '') +
+          (buy ? ' with buy' : ' without buy') +
+          ' checks signatures and lists exactly once after finalization',
+        async () => {
+          const { intent, signature, signers } = await input(protocol, buy, taxBps)
+          const { id } = intent
+          const { engine, sent, receipts } = launchFixture()
+          const state = await engine.begin(intent, signature)
+          await assert.rejects(engine.begin(intent, signature), /already/)
+          assert.equal(state.steps, protocol === 'meteora' && buy ? 2 : 1)
+          for (let n = 0; n < state.steps; n++) {
+            const q = await engine.quote(id)
+            assert.equal(q.step, n)
+            assert.equal(BigInt(q.minimum) > 0n, !!buy)
+            const tx = Transaction.populate(Message.from(Buffer.from(q.message, 'base64')))
+            const msg = tx.compileMessage()
+            const active = signers.filter((s) =>
+              msg.accountKeys
+                .slice(0, msg.header.numRequiredSignatures)
+                .some((k) => k.equals(s.publicKey)),
+            )
+            tx.sign(...active)
+            const wire = tx.serialize()
+            const modified = Buffer.from(wire)
+            modified[1] ^= 1
+            await assert.rejects(engine.submit(id, modified.toString('base64')), /signature/)
+            modified[modified.length - 1] ^= 1
+            await assert.rejects(engine.submit(id, modified.toString('base64')), /changed/)
+            assert.equal(sent.size, n)
+            assert.equal((await engine.submit(id, wire.toString('base64'))).phase, 'pending')
+            await assert.rejects(engine.submit(id, wire.toString('base64')), /current/)
+            assert.equal(sent.size, n + 1)
+            assert.equal(receipts.length, 0)
+            await engine.status(id)
+          }
+          assert.equal((await engine.status(id)).phase, 'done')
+          assert.equal(receipts.length, 1)
+          assert.equal(receipts[0].mint, intent.mint)
+          assert.equal(receipts[0].taxBps ?? 0, taxBps)
+        },
+      )
+    }
+test('old plans, explicit fee approvals and API tax limits', async () => {
+  const { intent } = await input('meteora', '')
+  delete intent.d.taxBps
+  assert.doesNotThrow(() => validateIntent(intent))
+  assert.doesNotMatch(new TextDecoder().decode(await proofMessage(intent)), /transfer tax/i)
+  for (const taxBps of [-1, 1.5, 501, 1000, null, '250', false, NaN]) {
+    assert.throws(
+      () => validateIntent({ ...intent, d: { ...intent.d, taxBps: taxBps as number } }),
+      /Transfer tax/i,
     )
   }
+  const good = { ...intent, d: { ...intent.d, taxBps: 500 } }
+  assert.doesNotThrow(() => validateIntent(good))
+  assert.match(new TextDecoder().decode(await proofMessage(good)), /Fixed token transfer tax: 5%/)
+  assert.throws(
+    () => validateIntent({ ...good, d: { ...good.d, protocol: 'raydium' } }),
+    /only available on Meteora/,
+  )
+  assert.throws(() => validateIntent({ ...good, d: { ...good.d, lock: 10 } }), /low float/)
+  const { engine } = launchFixture()
+  const taxed = await input('meteora', '', 500)
+  await assert.rejects(
+    engine.begin({ ...taxed.intent, d: { ...taxed.intent.d, taxBps: 499 } }, taxed.signature),
+    /authorization|approval|signature/i,
+  )
+})
 test('only a fresh wallet approval for this exact upload is accepted', async () => {
   const { engine, jobs } = launchFixture()
   const { intent, signature } = await input('meteora', '')

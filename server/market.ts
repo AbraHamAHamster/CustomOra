@@ -1,3 +1,4 @@
+import { TOKEN_2022_PROGRAM_ID, unpackMint, getTransferFeeConfig } from '@solana/spl-token'
 import { Connection, PublicKey } from '@solana/web3.js'
 import {
   createDbcProgram,
@@ -41,8 +42,8 @@ export async function readPool(s: Spec, rpc: Connection): Promise<PoolState> {
   const mint = new PublicKey(s.mint),
     pool = poolKey(s)
   const meteora = s.d.protocol === 'meteora'
-  const [a, b] = await rpc.getMultipleAccountsInfo(
-    [pool, meteora ? new PublicKey(s.config) : LAUNCHPAD_PLATFORM],
+  const [a, b, mintInfo] = await rpc.getMultipleAccountsInfo(
+    [pool, meteora ? new PublicKey(s.config) : LAUNCHPAD_PLATFORM, ...(s.d.taxBps ? [mint] : [])],
     'confirmed',
   )
   if (!a || !b) throw Error('Missing pool')
@@ -68,13 +69,28 @@ export async function readPool(s: Spec, rpc: Connection): Promise<PoolState> {
       !cfg.quoteMint.equals(sol)
     )
       throw Error('Wrong curve')
+    if (s.d.taxBps) {
+      const fees = getTransferFeeConfig(unpackMint(mint, mintInfo, TOKEN_2022_PROGRAM_ID))
+      if (
+        !fees ||
+        !fees.transferFeeConfigAuthority.equals(PublicKey.default) ||
+        fees.withdrawWithheldAuthority.toBase58() !== s.creator ||
+        ![fees.olderTransferFee, fees.newerTransferFee].every(
+          (f) => f.transferFeeBasisPoints === s.d.taxBps && f.maximumFee === 0xffffffffffffffffn,
+        )
+      )
+        throw Error('Transfer tax mismatch')
+    }
     raised = state.quoteReserve.toNumber() / 1e9
     target = cfg.migrationQuoteThreshold.toNumber() / 1e9
     priceSol = Number(getPriceFromSqrtPrice(state.sqrtPrice, 6, 9))
     migrated = state.isMigrated === 1
     waiting = state.migrationProgress > 0
     if (migrated) {
-      const fee = DAMM_V2_MIGRATION_FEE_ADDRESS[MigrationFeeOption.FixedBps25]
+      const fee =
+        DAMM_V2_MIGRATION_FEE_ADDRESS[
+          s.d.taxBps ? MigrationFeeOption.Customizable : MigrationFeeOption.FixedBps25
+        ]
       market = deriveDammV2PoolAddress(fee, mint, sol)
     }
   } else {
@@ -158,6 +174,7 @@ export async function lookupMarket(
     !validMint(spec.creator) ||
     spec.d.protocol !== receipt.protocol ||
     spec.d.supply !== receipt.supply ||
+    (spec.d.taxBps ?? 0) !== (receipt.taxBps ?? 0) ||
     metadataIssues(spec.d).length
   )
     return null

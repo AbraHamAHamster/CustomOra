@@ -280,10 +280,10 @@ export function Preview({
         <div>
           <span>
             Pool reserve{' '}
-            <Tip text="Estimated SOL budget at migration. Final liquidity depends on sales, fees, and rounding." />
+            <Tip text="Estimated paired SOL after migration fees and transfer tax. Any excess goes to the protocol. Final liquidity depends on sales, fees, and rounding." />
           </span>
           <strong>
-            {model ? format(model.net) : '—'} <small>SOL</small>
+            {model ? format(model.net * (1 - (d.taxBps ?? 0) / 10000)) : '—'} <small>SOL</small>
           </strong>
         </div>
       </div>

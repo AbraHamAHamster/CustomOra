@@ -78,6 +78,12 @@ export function SwapPanel({ data, demo, stale }: { data: Snapshot; demo: boolean
           </button>
         ))}
       </div>
+      {!!t.taxBps && (
+        <p className="mk-warn">
+          Fixed {t.taxBps / 100}% tax on each token transfer. The creator can collect withheld tokens.
+          Check the final amount in your wallet.
+        </p>
+      )}
       <div className="mk-amount">
         <label htmlFor="mk-amount">You pay</label>
         <div>

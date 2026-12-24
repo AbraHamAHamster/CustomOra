@@ -100,9 +100,9 @@ export function Guide() {
       </p>
       <h3>Standard mode and launch limits</h3>
       <p>
-        Standard uses an 80 SOL target, 80% for sale and 20% for the pool. It clears vesting and hooks.
-        Supply changes units, so a 100-token launch has the same modeled FDV path as a billion-token
-        launch. Each token costs 10 million times more.
+        Standard uses an 80 SOL target, 80% for sale and 20% for the pool. It clears vesting, transfer tax
+        and hooks. Supply changes units, so a 100-token launch has the same modeled FDV path as a
+        billion-token launch. Each token costs 10 million times more.
       </p>
       <p>
         The studio limits the first buy to 5% of unlocked tokens and 20% spot price impact, whichever comes
@@ -277,7 +277,7 @@ function useCheck(d: Launch, limits: Limits, blocked: boolean) {
   useEffect(() => {
     if (blocked) return
     setCheck({})
-    const worker = new Worker('/sdk/' + d.protocol + '.js')
+    const worker = new Worker('/sdk/' + d.protocol + '.js?v=3')
     worker.onmessage = (e) => setCheck(e.data)
     worker.onerror = () => setCheck({ error: 'SDK could not load. Check the build and try again.' })
     worker.postMessage({ draft: { ...d, image: '' }, limits })
@@ -336,6 +336,13 @@ export function Review({
           </p>
         </div>
       </div>
+      {!!d.taxBps && (
+        <p className="hint">
+          Token-2022 withholds {d.taxBps / 100}% on each transfer, including buys and sells. The fee rounds
+          up to the nearest 0.000001 token. The creator can collect those tokens. The tax also reduces
+          migration liquidity and stays fixed after migration.
+        </p>
+      )}
       <div className="details">
         <div>
           Total supply<strong>{format(d.supply)} tokens</strong>
@@ -374,7 +381,13 @@ export function Review({
           </div>
         ) : null}
         <div>
-          Token standard<strong>{d.hook ? 'Token-2022' : 'SPL'} · 6 decimals</strong>
+          Token standard<strong>{d.hook || d.taxBps ? 'Token-2022' : 'SPL'} · 6 decimals</strong>
+        </div>
+        <div>
+          Transfer tax
+          <strong>
+            {(d.taxBps ?? 0) / 100}%{d.taxBps ? ' · fixed · creator collects' : ''}
+          </strong>
         </div>
         {d.hook && (
           <div>

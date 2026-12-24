@@ -9,7 +9,9 @@ import type { Launch } from '../src/model'
 export const mainnetGenesis = '5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d'
 
 type PendingLaunch = Readonly<
-  Pick<LaunchReceipt, 'mint' | 'protocol' | 'name' | 'symbol' | 'supply'> & { poolMessage: string }
+  Pick<LaunchReceipt, 'mint' | 'protocol' | 'name' | 'symbol' | 'supply' | 'taxBps'> & {
+    poolMessage: string
+  }
 >
 
 export async function prepareTrackedLaunch(
@@ -36,6 +38,7 @@ export async function prepareTrackedLaunch(
     name: d.name.trim(),
     symbol: d.symbol,
     supply: d.supply,
+    ...(d.taxBps ? { taxBps: d.taxBps } : {}),
     poolMessage: pool.serializeMessage().toString('base64'),
   }
   return { pending, transactions, lifetime }
@@ -76,6 +79,7 @@ export function verifiedReceipt(
     name,
     symbol,
     supply,
+    ...(pending.taxBps ? { taxBps: pending.taxBps } : {}),
     signature,
     status: 'finalized',
     launchedAt: result.blockTime * 1000,

@@ -53,6 +53,9 @@ export async function proofMessage(intent: Intent) {
       'Network: Solana mainnet',
       'Wallet: ' + intent.creator,
       'New mint: ' + intent.mint,
+      ...(intent.d.taxBps
+        ? ['Fixed token transfer tax: ' + intent.d.taxBps / 100 + '% (creator can collect)']
+        : []),
       'Plan: ' + hash,
       'Issued: ' + new Date(intent.issued).toISOString(),
     ].join('\n'),

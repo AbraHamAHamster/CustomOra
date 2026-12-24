@@ -16,6 +16,8 @@ import { Solana, TinyGraph } from './art'
 import { Tip } from './Chart'
 import {
   buyQuote,
+  MAX_TAX_BPS,
+  transferTax,
   isStandard,
   standard,
   sol,
@@ -142,11 +144,14 @@ export function Settings({ d, model, update, reset, errors, feed }: Props) {
   const [threshold, setThreshold] = useState('')
   const [hookEnabled, setHookEnabled] = useState(!!d.hook)
   const ray = d.protocol === 'raydium'
+  const bps =
+    Number.isInteger(d.taxBps) && (d.taxBps ?? 0) > 0 && (d.taxBps ?? 0) <= MAX_TAX_BPS ? d.taxBps! : 0
+  const taxDisabled = ray || !!d.lock || hookEnabled
   const quote = model ? buyQuote(d, model) : null
   const choose = (protocol: Protocol) => {
     if (d.protocol === protocol) return
     setHookEnabled(false)
-    update({ protocol, hook: '', bend: 0 })
+    update({ protocol, hook: '', bend: 0, taxBps: 0 })
   }
   function setTarget(value: number) {
     update({ target: Math.min(250, Math.max(30, value)) })
@@ -301,7 +306,7 @@ export function Settings({ d, model, update, reset, errors, feed }: Props) {
               }}
               className="preset"
               aria-pressed={isStandard(d)}
-              title="80% sale, 20% liquidity, 80 SOL target, no vesting or hook"
+              title="80% sale, 20% liquidity, 80 SOL target, no vesting, transfer tax or hook"
             >
               {isStandard(d) ? '✓ Standard' : 'Use standard'}
             </button>
@@ -437,8 +442,22 @@ export function Settings({ d, model, update, reset, errors, feed }: Props) {
             <div className="subtext">
               {quote.input !== null && quote.input > 0n && quote.input <= quote.cap ? (
                 <span>
-                  Up to {format(quote.tokens, 6)} tokens · {format(quote.pct, 3)}% of supply · +
-                  {format(quote.impact)}% spot price before fees
+                  {bps ? (
+                    <>
+                      Up to{' '}
+                      {format(
+                        quote.tokens -
+                          Number(transferTax(BigInt(Math.floor(quote.tokens * 1e6)), bps)) / 1e6,
+                        6,
+                      )}{' '}
+                      tokens after tax, before trading fees ·{' '}
+                    </>
+                  ) : (
+                    <>
+                      Up to {format(quote.tokens, 6)} tokens · {format(quote.pct, 3)}% of supply ·{' '}
+                    </>
+                  )}
+                  +{format(quote.impact)}% spot price before fees
                 </span>
               ) : (
                 'Optional · ' +
@@ -447,6 +466,56 @@ export function Settings({ d, model, update, reset, errors, feed }: Props) {
               )}
             </div>
           )}
+        </div>
+        <div className="transfer-tax">
+          <div className="between">
+            <label htmlFor="tax" className="label inline">
+              Transfer tax
+              <Tip text="Fixed for the life of the token. The creator can collect withheld tokens from recipient accounts. Token-2022 rounds up to the smallest token unit. Trading fees are separate." />
+            </label>
+            {ray ? (
+              <button type="button" onClick={() => choose('meteora')}>
+                Use Meteora ↗
+              </button>
+            ) : (
+              <strong>{bps / 100}%</strong>
+            )}
+          </div>
+          <input
+            type="range"
+            id="tax"
+            aria-label="Transfer tax"
+            aria-valuetext={bps / 100 + '%'}
+            aria-describedby="tax-note"
+            min={0}
+            max={MAX_TAX_BPS / 100}
+            step={0.01}
+            value={bps / 100}
+            disabled={taxDisabled}
+            onChange={(e) => update({ taxBps: Math.round(e.target.valueAsNumber * 100) })}
+            style={{ '--filled': (bps * 100) / MAX_TAX_BPS + '%' } as CSSProperties}
+          />
+          <div className="between hints">
+            <span>0% · Off</span>
+            <span>{MAX_TAX_BPS / 100}% max</span>
+          </div>
+          {bps > 0 && (
+            <div className="tax-split" aria-live="polite">
+              <span>100 sent</span>
+              <span>→</span>
+              <span>{format(100 - bps / 100, 2)} received</span>
+              <span>+ {bps / 100} withheld</span>
+            </div>
+          )}
+          <div className="subtext" id="tax-note">
+            {ray
+              ? 'LaunchLab stays at 0% because its platform controls the fee authority.'
+              : taxDisabled
+                ? 'Turn off low float and custom hooks to enable transfer tax.'
+                : bps
+                  ? 'Fixed forever on buys, sells and transfers, including after migration. The creator can collect withheld tokens. Tax reduces pool liquidity and disables low float and hooks.'
+                  : 'Optional creator tax on buys, sells and wallet transfers. The rate is permanent.'}
+          </div>
         </div>
         <div className="float">
           <div className="between">
@@ -458,6 +527,7 @@ export function Settings({ d, model, update, reset, errors, feed }: Props) {
               role="switch"
               aria-label="Low float mode"
               aria-checked={d.lock > 0}
+              disabled={bps > 0 && !d.lock}
               className="switch"
               onClick={() => update({ lock: d.lock ? 0 : ray ? 25 : 70 })}
             >
@@ -522,6 +592,7 @@ export function Settings({ d, model, update, reset, errors, feed }: Props) {
                     role="switch"
                     aria-label="Custom transfer hook"
                     aria-checked={hookEnabled}
+                    disabled={bps > 0 && !hookEnabled}
                     className="switch"
                     onClick={() => {
                       if (hookEnabled) update({ hook: '' })

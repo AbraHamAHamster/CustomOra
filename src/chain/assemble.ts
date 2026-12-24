@@ -64,6 +64,7 @@ function minimum(d: Launch, accounts: Buffer[], buy: bigint) {
       swapBaseForQuote: false,
       amountIn: amount,
       slippageBps: 0,
+      baseTransferFeeBasisPoints: d.taxBps || undefined,
     }).excludedTransferFeeAmountOut
   } else {
     const g = LaunchpadConfig.decode(accounts[0]),

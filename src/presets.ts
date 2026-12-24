@@ -6,7 +6,7 @@ export type Economics = Pick<Launch, 'protocol' | 'supply' | 'shape' | 'sell' | 
 
 export function withPreset(current: Launch, settings: Economics): Launch {
   const { protocol, supply, shape, sell, bend, target, lock } = settings
-  return { ...current, protocol, supply, shape, sell, bend, target, lock, hook: '' }
+  return { ...current, protocol, supply, shape, sell, bend, target, lock, taxBps: 0, hook: '' }
 }
 
 function preset(id: string, title: string, overrides: Partial<Economics>) {

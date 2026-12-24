@@ -14,7 +14,9 @@ await vite.listen()
 const url = vite.resolvedUrls!.local[0]
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH })
 try {
-  for (const route of ['meteora', 'raydium']) {
+  for (const mode of ['meteora', 'raydium', 'tax']) {
+    const taxed = mode === 'tax'
+    const route = taxed ? 'meteora' : mode
     const split = route === 'meteora'
     const { engine, sent, receipts, jobs, rpc } = launchFixture()
     const { publicKey, privateKey } = generateKeyPairSync('ed25519')
@@ -133,7 +135,24 @@ try {
     const dialog = page.getByRole('dialog')
     try {
       await page.goto(url + 'launchpad?platform=' + route)
-      // Use both standard billion-token launches, including the setup + buy route.
+      const tax = page.getByRole('slider', { name: 'Transfer tax' })
+      assert.equal(await tax.inputValue(), '0')
+      assert.equal(await tax.isEnabled(), split)
+      if (taxed) {
+        await tax.press('End')
+        assert.equal(await tax.inputValue(), '5')
+        assert.ok(await page.getByRole('switch', { name: 'Low float mode' }).isDisabled())
+        await button('Use standard').click()
+        assert.equal(await tax.inputValue(), '0')
+        const low = page.getByRole('switch', { name: 'Low float mode' })
+        await low.click()
+        assert.ok(await tax.isDisabled())
+        await low.click()
+        await tax.press('End')
+        await page.getByText('95 received', { exact: true }).waitFor()
+        if (process.env.SHOTS)
+          await page.locator('.transfer-tax').screenshot({ path: process.env.SHOTS + '/tax.png' })
+      }
       await field('Token name').fill('Orbit')
       await field('Symbol').fill('ORB')
       await button('Description & links').click()
@@ -144,6 +163,7 @@ try {
       await button('Advanced settings').click()
       await field('Vanity address ending').click()
       await button('Review launch').click()
+      if (taxed) await dialog.getByText(/5% · fixed/).waitFor()
       await button('Connect to launch').click()
       await button('Local Test').click()
       await button('Approve public upload').click()
@@ -211,14 +231,17 @@ try {
       assert.equal(sent.size, split ? 2 : 1)
       assert.equal(receipts.length, 1)
       assert.equal(receipts[0].supply, 1e9)
+      assert.equal(receipts[0].taxBps ?? 0, taxed ? 500 : 0)
       await dialog.getByRole('link', { name: 'View token page' }).click()
       await page.getByRole('heading', { name: 'Orbit', exact: true }).waitFor()
       assert.equal(new URL(page.url()).pathname, '/token/' + receipts[0].mint)
       assert.equal(await page.locator('.mk-tools a').count(), 2)
+      if (taxed) await page.getByText(/Fixed 5% tax/).waitFor()
       await page.locator('.mk-breadcrumb a').click()
       await page.getByText('ORB', { exact: true }).first().waitFor()
       assert.deepEqual(errors, [])
-      console.log(route, sent.size, 'wallet approvals, one verified Explore listing')
+      if (taxed) await page.getByText('5% tax', { exact: true }).first().waitFor()
+      console.log(mode, sent.size, 'wallet approvals, one verified Explore listing')
     } catch (e) {
       console.error(errors, (await page.locator('body').innerText()).slice(-1050))
       throw e

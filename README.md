@@ -28,12 +28,20 @@ The charts show the modeled price from the first sale to migration. Each chart h
 | Steep rise | Raydium | 1B | 150 SOL | 85% / 15% / 0% |
 
 - Press **/** to search by preset, platform, supply or curve. Use **Sort** to order each group by supply, migration target, sale, pool or vested share. Stars save favorites in this browser.
-- Choose **Customize** to open the preset in Launchpad. This keeps your token details, creator buy and mint suffix preference. Applying a preset replaces the launch settings and clears any transfer hook. Review the buy limit again after changing the curve.
+- Choose **Customize** to open the preset in Launchpad. This keeps your token details, creator buy and mint suffix preference. Applying a preset replaces the launch settings and clears transfer tax and any transfer hook. Review the buy limit again after changing the curve.
 - Under **How it works**, switch between **100** and **1B**. Watch the price per token change, then select **FDV** to compare the valuations at the same point on the curve.
 
 Launchpad (`/launchpad`) starts with Standard. Direct links can select a platform with `?platform=meteora` or `?platform=raydium`. The studio checks Raydium’s current SOL limits when you select it. Returning through **Open launchpad** keeps your edits. Choose **Save draft** before reloading or closing the tab.
 
 ![Customora studio with a standard 80 SOL launch](docs/studio.png)
+
+## Transfer tax
+
+On Meteora, set **Transfer tax** below **Creator buy**. All presets start at **0%**. A positive rate in steps of 0.01% up to **5%** creates a Token-2022 mint with an immutable rate. Turn off low float and hooks to use it. Raydium stays at 0% because the current [platform configuration](https://docs.raydium.io/products/launchlab/platform-config#token-2022-transfer-fee-authorities) cannot guarantee creator withdrawal with an immutable rate.
+
+At 5%, sending 100 tokens credits 95 spendable tokens. Token-2022 withholds 5 on the receiving account. The creator can collect them using compatible Token-2022 withdrawal tools. Customora does not automatically collect or convert them to SOL. Fees round up to the nearest 0.000001 token, which can consume a tiny transfer.
+
+The same rate applies to each token transfer, including the creator buy, swaps and transfers after migration. Trading fees are separate. The creator buy minimum accounts for tax before applying slippage. The migration target is unchanged, but DAMM v2 receives fewer tokens and proportionally less SOL. The remaining SOL goes to the protocol. Review wallet and exchange support for Token-2022 before launching.
 
 ## Explore tokens
 
