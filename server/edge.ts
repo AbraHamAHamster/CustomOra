@@ -5,6 +5,7 @@ import { mainnetConnection, RpcUnavailable } from './rpc'
 import { LaunchEngine, Refusal } from './engine'
 import { cloudStore } from './store'
 import { marketFor } from './market'
+import { handleFees } from './fees'
 
 type Environment = { get: (key: string) => string | undefined }
 type Background = (work: Promise<void>) => void
@@ -133,8 +134,15 @@ export function createHandler(env: Environment, wait: Background) {
       if (request.method !== 'POST') return respond({ error: 'Method not allowed.' }, 405)
       const data = await read(request)
       if (engine && data?.action === 'check') return respond(await engine.status(data.id))
+      if (engine && data?.action === 'feeStatus')
+        return respond(await handleFees(base, key, mainnetConnection(env.get('SOLANA_RPC_URL')), data))
       if (!engine || !enabled) return respond({ error: 'Mainnet launches are offline.' }, 503)
       switch (data?.action) {
+        case 'feeTokens':
+        case 'feeBalance':
+        case 'feeReview':
+        case 'feeSubmit':
+          return respond(await handleFees(base, key, mainnetConnection(env.get('SOLANA_RPC_URL')), data))
         case 'begin':
           try {
             return respond(await engine.begin(data.intent, data.signature))

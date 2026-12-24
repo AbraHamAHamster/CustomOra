@@ -3,6 +3,7 @@ import bs58 from 'bs58'
 import { type Intent, type Quote, decode64, encode64, proofMessage } from './launchApi'
 import type { Spec } from './chain/assemble'
 import type { Protocol } from './model'
+import type { FeeReview } from './fees'
 import type { Signers } from './chain/verify.worker'
 
 export type Session = { wallet: Wallet; address: string }
@@ -40,10 +41,15 @@ export async function authorize(session: Session, i: Intent) {
   return bs58.encode(proof.signature)
 }
 
-export function work<T>(data: object, signal: AbortSignal, progress?: (n: number) => void) {
+export function work<T>(
+  data: object,
+  signal: AbortSignal,
+  progress?: (n: number) => void,
+  workerPath = '/sdk/live.js?v=3',
+) {
   return new Promise<T>((resolve, reject) => {
     signal.throwIfAborted()
-    const worker = new Worker('/sdk/live.js?v=3')
+    const worker = new Worker(workerPath)
     const stop = () => {
       worker.terminate()
       signal.removeEventListener('abort', abort)
@@ -64,11 +70,37 @@ export function work<T>(data: object, signal: AbortSignal, progress?: (n: number
     }
     worker.onerror = () => {
       stop()
-      reject(Error('Launch worker unavailable. Reload the page.'))
+      reject(Error('Wallet verification unavailable. Reload the page.'))
     }
     worker.postMessage(data)
   })
 }
+export async function signClaim(session: Session, mint: string, review: FeeReview, signal: AbortSignal) {
+  const creator = session.address
+  const wire = decode64(
+    await work<string>({ creator, mint, review }, signal, undefined, '/sdk/fees.js?v=1'),
+  )
+  signal.throwIfAborted()
+  const account = session.wallet.accounts.find(
+    (a) => a.address === creator && a.chains.includes('solana:mainnet'),
+  )
+  const signer = (session.wallet.features as Features)['solana:signTransaction']
+  if (!account || !signer) throw Error('Reconnect a Solana mainnet wallet with transaction signing.')
+  const original = wire.slice(65)
+  const [response] = await signer.signTransaction({ account, chain: 'solana:mainnet', transaction: wire })
+  signal.throwIfAborted()
+  const signed = response?.signedTransaction
+  if (
+    !session.wallet.accounts.some((a) => a.address === creator) ||
+    !signed ||
+    signed[0] !== 1 ||
+    signed.length !== original.length + 65 ||
+    !original.every((byte, i) => byte === signed[i + 65])
+  )
+    throw Error('Wallet or transaction changed. Nothing submitted.')
+  return { wire: encode64(signed), signature: bs58.encode(signed.slice(1, 65)) }
+}
+
 export async function approve(session: Session, record: Recovery, quote: Quote, signal: AbortSignal) {
   const { keys, spec } = record
   if (session.address !== spec.creator) throw Error('Reconnect the original wallet.')

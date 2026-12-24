@@ -38,3 +38,17 @@ await build({
   outfile: 'public/sdk/live.js',
   legalComments: 'eof',
 })
+
+// Isolate the SPL-only claim builder from the launch SDK and the main UI.
+await build({
+  entryPoints: ['src/chain/fees.worker.ts'],
+  bundle: true,
+  platform: 'browser',
+  format: 'iife',
+  target: 'es2022',
+  minify: true,
+  inject: ['scripts/shims.js'],
+  define: { global: 'globalThis', 'process.env.NODE_ENV': '"production"' },
+  outfile: 'public/sdk/fees.js',
+  legalComments: 'eof',
+})

@@ -22,6 +22,7 @@ import { Mainnet } from './Mainnet'
 import { availability } from './launchClient'
 import { recovery } from './launchWallet'
 import type { Availability } from './launchApi'
+import { Fees } from './ClaimFees'
 import { Explore } from './Explore'
 import { TokenPage } from './TokenPage'
 import { Home, studioPath, type Navigate } from './Home'
@@ -66,7 +67,11 @@ function readDrafts(): Draft[] {
 }
 function currentPage() {
   const path = window.location.pathname.replace(/\/+$/, '')
-  return path === '/launchpad' || path === '/explore' || path.startsWith('/token/') || path === '/token'
+  return path === '/fees' ||
+    path === '/launchpad' ||
+    path === '/explore' ||
+    path.startsWith('/token/') ||
+    path === '/token'
     ? path
     : '/'
 }
@@ -139,9 +144,11 @@ function App() {
     if (tokenPage) return
     document.title = studio
       ? 'Launchpad · Customora'
-      : page === '/explore'
-        ? 'Explore tokens · Customora'
-        : 'Customora · Solana token launch studio'
+      : page === '/fees'
+        ? 'Claim fees · Customora'
+        : page === '/explore'
+          ? 'Explore tokens · Customora'
+          : 'Customora · Solana token launch studio'
     if (studio) {
       const query = new URLSearchParams(location.search)
       query.set('platform', d.protocol)
@@ -259,8 +266,23 @@ function App() {
             >
               Launchpad
             </a>
-            <button onClick={() => show('drafts')}>
-              My drafts{drafts.length > 0 && <i>{drafts.length}</i>}
+            <a
+              href="/fees"
+              aria-label="Claim fees"
+              className={page === '/fees' ? 'active' : ''}
+              aria-current={page === '/fees' ? 'page' : undefined}
+              onClick={go}
+            >
+              <span className="fee-prefix">Claim&nbsp;</span>
+              <span className="fee-nav">fees</span>
+            </a>
+            <button
+              onClick={() => show('drafts')}
+              aria-label={'My drafts' + (drafts.length ? ' ' + drafts.length : '')}
+            >
+              <span className="draft-prefix">My&nbsp;</span>
+              <span className="draft-nav">drafts</span>
+              {drafts.length > 0 && <i>{drafts.length}</i>}
             </button>
             <button onClick={() => show('guide')}>
               Docs
@@ -299,7 +321,9 @@ function App() {
           </button>
         </div>
       </header>
-      {tokenPage ? (
+      {page === '/fees' ? (
+        <Fees session={wallet.session} connect={() => show('wallet')} go={go} />
+      ) : tokenPage ? (
         <TokenPage key={page} mint={page.slice(7)} go={go} notice={notice} />
       ) : page === '/explore' ? (
         <Explore notice={notice} go={go} />

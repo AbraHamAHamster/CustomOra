@@ -39,9 +39,17 @@ Launchpad (`/launchpad`) starts with Standard. Direct links can select a platfor
 
 On Meteora, choose a **Transfer tax** below **Creator buy**. Use the percentage dropdown for exact 0.5% steps, or the slider for finer adjustments. All presets start at **0%**. A positive rate in steps of 0.01% up to **5%** creates a Token-2022 mint with an immutable rate. Turn off low float and hooks to use it. Raydium stays at 0% because the current [platform configuration](https://docs.raydium.io/products/launchlab/platform-config#token-2022-transfer-fee-authorities) cannot guarantee creator withdrawal with an immutable rate.
 
-At 5%, sending 100 tokens credits 95 spendable tokens. Token-2022 withholds 5 on the receiving account. The creator can collect them using compatible Token-2022 withdrawal tools. Customora does not automatically collect or convert them to SOL. Fees round up to the nearest 0.000001 token, which can consume a tiny transfer.
+At 5%, sending 100 tokens credits 95 spendable tokens. Token-2022 withholds 5 on the receiving account. The creator can collect them in [Claim fees](https://customora.fun/fees). Customora does not automatically collect or convert them to SOL. Fees round up to the nearest 0.000001 token, which can consume a tiny transfer.
 
 The same rate applies to each token transfer, including the creator buy, swaps and transfers after migration. Trading fees are separate. The creator buy minimum accounts for tax before applying slippage. The migration target is unchanged, but DAMM v2 receives fewer tokens and proportionally less SOL. For an 80 SOL target with 5% tax, about 75.848 SOL reaches the pool after the 0.2% protocol migration fee and the tax adjustment. The remaining SOL goes to the protocol. Review wallet and exchange support for Token-2022 before launching.
+
+## Claim fees
+
+Open [Claim fees](https://customora.fun/fees) and connect the original creator wallet. Only finalized Customora launches on Meteora with a positive transfer tax appear. The page checks the mint’s withdrawal authority and reads fees held on recipient accounts and on the mint. If the RPC cannot scan token accounts, only the mint balance is shown and a warning appears.
+
+Select a token and choose **Review claim**. Check the mint, destination, amount, SOL network fee and any rent for a new receiving account. **Approve in wallet** requests one mainnet signature. Large balances are collected in batches of up to 16 accounts, largest first. Each batch needs its own approval. The same wallet receives the original token. Trading fees and liquidity rewards are separate.
+
+The browser builds a restricted withdrawal locally. The server verifies the signed message independently and rechecks the fees before submission. If the response is interrupted, return with the same wallet in this browser. The page uses the saved transaction signature and claim details to check confirmation without resending. Check Solscan before retrying if the result is unclear.
 
 ## Explore tokens
 
@@ -102,19 +110,22 @@ npm ci
 npm run dev
 ```
 
-For a static deployment, serve `dist/` and rewrite `/launchpad`, `/explore` and `/token/*` to `/index.html` so direct links and reloads work.
+For a static deployment, serve `dist/` and rewrite `/fees`, `/launchpad`, `/explore` and `/token/*` to `/index.html` so direct links and reloads work.
 
-Both the dev and production build commands compile the two SDK checks and the transaction verification worker into `public/sdk/`. Run the npm scripts when deploying. Calling Vite directly skips that step. Restart the dev server after changing a worker's SDK adapter.
+Both the dev and production build commands compile the two SDK checks and the launch and fee verification workers into `public/sdk/`. Run the npm scripts when deploying. Calling Vite directly skips that step. Restart the dev server after changing a worker's SDK adapter.
 
 ```sh
 npm test
 npm run check
 npm run test:launch
 npm run test:market
+npm run test:fees
 npm run build:edge
 npm run build
 npm run preview
 ```
+
+`npm run test:fees` exercises fee claims on desktop and mobile with a local wallet and in-memory transactions, including recovery after a dropped response.
 
 `npm run test:launch` uses disposable keys, a private loopback Vite server and an in-memory Solana ledger. It exercises both venues, including recovery across a reload and a final listing. It never reaches a real wallet, RPC or Cloud deployment. `npm run test:market` intercepts requests and covers exact-mint routing, quote expiry, social links, stale market feeds and mobile layouts.
 
@@ -171,7 +182,7 @@ Use `npm run check -- path/to/plan.json` for a local SDK calculation. The comman
 ### Hosting the launch service
 
 - Apply [the SQL migrations](supabase/migrations) in order to the Cloud database. Both tables use row-level security. Browser roles have no direct access. The privileged API is server-only.
-- The hosted TanStack app maps [the API route](integrations/lovable/api.public.customora.ts), [the metadata route](integrations/lovable/t.$asset.ts) and [the market route](integrations/lovable/token.$mint.tsx) to `src/routes/`. Place [the server adapter](integrations/lovable/customora.server.ts) in `src/lib/`. Run `node scripts/edge.mjs src/lib/customora-runtime.js` to bundle the handler for this adapter and `node scripts/sdk.mjs` to update the browser workers. Regenerate the route tree and include the launch stylesheet with the existing root styles. The Lovable entry exports App for browser-only mounting.
+- The hosted TanStack app maps [the API route](integrations/lovable/api.public.customora.ts), [the metadata route](integrations/lovable/t.$asset.ts) [the fee route](integrations/lovable/fees.tsx) and [the market route](integrations/lovable/token.$mint.tsx) to `src/routes/`. Place [the server adapter](integrations/lovable/customora.server.ts) in `src/lib/`. Run `node scripts/edge.mjs src/lib/customora-runtime.js` to bundle the handler for this adapter and `node scripts/sdk.mjs` to update the browser workers. Regenerate the route tree and include the launch and fee stylesheets with the existing root styles. The Lovable entry exports App for browser-only mounting.
 - The app detects Lovable's public Supabase URL or `VITE_CUSTOMORA_API=same-origin` and uses `/api/public/customora`. For a separate Supabase Edge deployment, `npm run build:edge` rebuilds the checked-in [function](supabase/functions/customora) from source. Set `VITE_CUSTOMORA_API=edge`, the public Supabase URL and publishable key for that client. Both hosts need working token routes on the permanent metadata domain.
 - Keep `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` in the server environment. Optional server-only secrets are `SOLANA_RPC_URL` for a dedicated HTTPS mainnet node and `PINATA_JWT` for public IPFS uploads. Never use a Vite prefix for private credentials. A Pinata retrieval gateway cannot replace an upload JWT or a Solana node.
 - Without a dedicated RPC, the service uses Solana’s rate-limited public mainnet endpoint with Allnodes PublicNode as a backup. Each node must confirm mainnet before use. The API never resends a signed transaction to another node on a timeout. A configured private RPC is used exclusively. Without Pinata, the app stores server-encoded PNGs and metadata in Cloud. Existing Cloud profiles depend on **customora.fun**, its database and the permanent `/t/<mint>.json` and `/t/<mint>.png` routes. Maintain backups and domain renewals even after enabling IPFS. New Pinata uploads use `ipfs://` URIs.
